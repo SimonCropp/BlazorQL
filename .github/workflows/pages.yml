@@ -5,17 +5,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
+# Two jobs, so "Re-run failed jobs" after a Pages-side failure re-runs only the deploy against
+# the one artifact build uploaded. A single job would upload a second github-pages artifact into
+# the same run, and deploy-pages refuses a run holding more than one.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -36,5 +34,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: publish/wwwroot
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
