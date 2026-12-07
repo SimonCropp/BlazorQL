@@ -1,0 +1,31 @@
+@namespace BlazorQL
+
+<DialogShell Title="Run with errors?"
+             TestId="run-errors-dialog"
+             OnClose="OnClose">
+    <div class="blazorql-run-errors-body">
+        <div class="blazorql-run-errors-label">
+            Checked against the schema, this operation has
+            @(Errors.Count == 1 ? "an error" : $"{Errors.Count} errors"), so the server is likely
+            to refuse it.
+        </div>
+        <ul class="blazorql-run-errors-list" data-testid="run-errors-list">
+            @foreach (var error in Errors)
+            {
+                <li>
+                    <span class="blazorql-run-errors-position">@error.Line:@error.Column</span>
+                    @error.Message
+                </li>
+            }
+        </ul>
+    </div>
+    <div class="blazorql-dialog-actions">
+        <button type="button"
+                data-testid="run-errors-cancel"
+                @onclick="() => OnClose.InvokeAsync()">Cancel</button>
+        <button type="button"
+                class="blazorql-run-errors-confirm"
+                data-testid="run-errors-confirm"
+                @onclick="() => OnRun.InvokeAsync()">Run anyway</button>
+    </div>
+</DialogShell>

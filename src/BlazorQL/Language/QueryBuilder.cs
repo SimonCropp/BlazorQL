@@ -106,7 +106,8 @@ public static partial class QueryBuilder
     /// <summary>
     /// What an input's text means as a literal of <paramref name="type"/>, or null when it is not one.
     /// Every scalar but the numeric and boolean ones takes the text as a string, which is what an ID
-    /// or a custom scalar such as a date nearly always travels as.
+    /// or a custom scalar such as a date nearly always travels as. Empty text is the exception: only a
+    /// String is ever an empty string, so for anything else empty means no value.
     /// </summary>
     public static GraphQLValue? Literal(SchemaIndex schema, TypeRef type, string input)
     {
@@ -174,6 +175,16 @@ public static partial class QueryBuilder
                     "false" => new GraphQLFalseBooleanValue(),
                     _ => null
                 };
+            case not "String" when trimmed.Length == 0:
+                // An emptied box means no value, not "", which an ID or a date never is. An
+                // optional argument takes null for that. A required one has no literal for it, so
+                // the box is refused, as an empty Int's is.
+                if (type.Kind == "NON_NULL")
+                {
+                    return null;
+                }
+
+                return new GraphQLNullValue();
             default:
                 // A custom scalar's grammar is its server's, so the name is the only clue. One
                 // named as a number takes the text as one when the text is one: a Long written as
@@ -266,8 +277,9 @@ public static partial class QueryBuilder
     /// </summary>
     /// <remarks>
     /// A list starts empty: a single item would pass input coercion, but reads as the wrong type to
-    /// anyone looking at the operation. An input object carries its own required fields, so the literal is one the
-    /// validator accepts as it stands.
+    /// anyone looking at the operation. An input object carries its own required fields. An ID, or a
+    /// custom scalar not named as a number, is null: no value of one can be guessed, and null on a
+    /// required one is what the editor marks as still to fill in.
     /// </remarks>
     public static GraphQLValue DefaultValue(SchemaIndex schema, TypeRef type) =>
         DefaultValue(schema, type, 0);
@@ -307,7 +319,8 @@ public static partial class QueryBuilder
     /// Selects the field or inline fragment the path ends in when nothing selects it, and takes it out
     /// when something does. A field goes in with the arguments it cannot do without and, when it has
     /// members of its own, the selection <see cref="LeafFiller"/> would have filled in, so the document
-    /// runs as it stands. A field selected more than once, under different aliases, goes in one click.
+    /// runs as it stands, or, where an argument needs a value no placeholder can stand in for, the
+    /// editor marks it. A field selected more than once, under different aliases, goes in one click.
     /// </summary>
     public static string? ToggleSelection(SchemaIndex schema, string text, int definition, IReadOnlyList<BuilderStep> path)
     {
@@ -724,13 +737,19 @@ public static partial class QueryBuilder
             "Int" => new GraphQLIntValue(0),
             "Float" => new GraphQLFloatValue("0.0"),
             "Boolean" => new GraphQLFalseBooleanValue(),
-            "String" or "ID" or null => new GraphQLStringValue(""),
-            // An empty string is no value of a numeric custom scalar, and is refused as one.
+            "String" or null => new GraphQLStringValue(""),
+            // No value of an ID, or of a custom scalar such as a date, can be guessed. An empty
+            // string looks like one, and passes the validator, which leaves the server to refuse it.
+            // Null says plainly that nothing has been given: an optional argument takes it as no
+            // value, and on a required one the editor marks it, which is what shows what is left to
+            // fill in.
+            "ID" => new GraphQLNullValue(),
+            // A numeric one has a number that fits it, so it gets that.
             var custom => NumericScalar(custom) switch
             {
                 NumericKind.Integer => new GraphQLIntValue(0),
                 NumericKind.Decimal => new GraphQLFloatValue("0.0"),
-                _ => new GraphQLStringValue("")
+                _ => new GraphQLNullValue()
             }
         };
     }

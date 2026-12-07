@@ -234,4 +234,10 @@
                              OnImport="ImportRequests"
                              OnClose="CloseImport" />
     }
+    @if (pendingRun is not null)
+    {
+        <RunWithErrorsDialog Errors="pendingRun.Errors"
+                             OnRun="RunAnyway"
+                             OnClose="CancelPendingRun" />
+    }
 </div>

@@ -59,6 +59,60 @@ public class ExecutionTests :
     }
 
     /// <summary>
+    /// An operation the validator marks errors in is one the server is likely to refuse, so the run
+    /// asks first. Cancel sends nothing; Run anyway sends it, and the server's own error is the
+    /// response.
+    /// </summary>
+    [Test]
+    public async Task AnOperationWithErrorsRunsOnlyOnceConfirmed()
+    {
+        var page = await NewPageAsync();
+        await page.GoToAppAsync(BaseUrl);
+
+        await page.SetEditorValueAsync("{ nope }");
+        // The marker is what says the schema has loaded, and so that the run can check against it.
+        await page.WaitForFunctionAsync(
+            """
+            () => monaco.editor
+                    .getModelMarkers({})
+                    .some(_ => _.message.includes('Cannot query field'))
+            """,
+            null,
+            new() {Timeout = 30_000});
+
+        await page.ClickAsync("[data-testid='execute']");
+        var list = await page.WaitForSelectorAsync("[data-testid='run-errors-list']", 10);
+        await Assert.That(await list!.TextContentAsync()).Contains("1:3").And.Contains("Cannot query field \"nope\"");
+
+        await page.ClickAsync("[data-testid='run-errors-cancel']");
+        await page.WaitForSelectorAsync(
+            "[data-testid='run-errors-dialog']",
+            new()
+            {
+                State = WaitForSelectorState.Detached,
+                Timeout = 10_000
+            });
+        // A run leaves its status in the footer; a cancelled one never started.
+        await Assert.That(await page.Locator("[data-testid='status-line']").CountAsync()).IsEqualTo(0);
+        await Assert.That(await page.GetModelValueAsync("response")).DoesNotContain("nope");
+
+        await page.ClickAsync("[data-testid='execute']");
+        await page.ClickAsync("[data-testid='run-errors-confirm']");
+        await page.WaitForFunctionAsync(
+            """
+            () => monaco.editor
+                    .getModels()
+                    .some(_ => _.uri.path.includes('response') &&
+                               _.getValue().includes('Cannot query field'))
+            """,
+            null,
+            new() {Timeout = 30_000});
+
+        await Assert.That(await page.Locator("[data-testid='run-errors-dialog']").CountAsync()).IsEqualTo(0);
+        await Assert.That(ConsoleErrors()).IsEmpty();
+    }
+
+    /// <summary>
     /// The response editor is read-only, and the IDE already holds every text it writes there. A
     /// content-change handler on it had BlazorMonaco stringify each change, the whole response
     /// included, and send it to .NET to be ignored: megabytes per run, per streamed part and per
