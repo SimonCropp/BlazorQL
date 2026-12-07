@@ -85,7 +85,8 @@ public class QueryBuilderTests
                 }
                 """);
 
-    // Required arguments go in with placeholders, so the document validates the moment it changes.
+    // Required arguments go in with placeholders. No value of an ID can be guessed, so its placeholder
+    // is null, which the editor marks as still to fill in.
     [Test]
     public async Task AddsTheArgumentsAFieldCannotDoWithout() =>
         await Assert.That(Toggle(
@@ -98,12 +99,45 @@ public class QueryBuilderTests
             .IsEqualTo(
                 """
                 {
-                  user(id: "") {
+                  user(id: null) {
                     id
                   }
                   version
                 }
                 """);
+
+    // An empty string looked like a value and passed the validator, so only the server said no.
+    // Null on a required argument is an error the editor shows, and the one error the field brings.
+    [Test]
+    public async Task ARequiredIdIsLeftForTheEditorToMark()
+    {
+        var text = Toggle("{ version }", "user")!;
+
+        var errors = new SchemaValidator(schema)
+            .Validate(DocumentInfo.Parse(text))
+            .Where(_ => _.IsError)
+            .Select(_ => _.Message)
+            .ToList();
+
+        await Assert.That(errors).IsEquivalentTo(["Expected value of type \"ID!\", found null."]);
+    }
+
+    // The variable a required ID becomes goes into the variables document as null too, which the
+    // variables editor marks in the same way.
+    [Test]
+    public async Task ARequiredIdVariableGoesIntoTheVariablesAsNull()
+    {
+        var before = "query Q { user(id: null) { id } }";
+        var after = QueryBuilder.ToggleVariable(schema, before, 0, Path("user"), "id")!;
+
+        await Assert.That(after).IsEqualTo("query Q($id: ID!) { user(id: $id) { id } }");
+        await Assert.That(VariablesAfter(before, after, "")).IsEqualTo(
+            """
+            {
+              "id": null
+            }
+            """.ReplaceLineEndings("\n"));
+    }
 
     // A connection has no id of its own, so the default reaches through edges and node to one.
     [Test]
@@ -623,6 +657,31 @@ public class QueryBuilderTests
     }
 
     /// <summary>
+    /// An emptied box is no value. Only a String is ever an empty string: anything else that travels
+    /// as one is null when optional, and refused when required, rather than written as a value the
+    /// server would refuse.
+    /// </summary>
+    [Test]
+    [Arguments("ID", false, "", "null")]
+    [Arguments("ID", false, "  ", "null")]
+    [Arguments("ID", true, "", null)]
+    [Arguments("String", false, "", "\"\"")]
+    [Arguments("String", true, "", "\"\"")]
+    public async Task AnEmptyBoxIsNoValue(string type, bool required, string input, string? expected)
+    {
+        var scalar = new TypeRef {Kind = "SCALAR", Name = type};
+        var typeRef = scalar;
+        if (required)
+        {
+            typeRef = new() {Kind = "NON_NULL", OfType = scalar};
+        }
+
+        var literal = QueryBuilder.Literal(schema, typeRef, input);
+
+        await Assert.That(literal is null ? null : QueryBuilder.Print(literal)).IsEqualTo(expected);
+    }
+
+    /// <summary>
     /// Custom scalars the servers in common use define, numeric and not: GraphQL.NET's and Hot
     /// Chocolate's, graphql-scalars', and Hasura's, which takes Postgres's lowercase names.
     /// </summary>
@@ -634,7 +693,8 @@ public class QueryBuilderTests
             "types": [
               {"kind": "OBJECT", "name": "Query", "fields": [
                 {"name": "pick", "type": {"kind": "SCALAR", "name": "String"}, "isDeprecated": false, "args": [
-                  {"name": "first", "type": {"kind": "SCALAR", "name": "Long"}, "isDeprecated": false}
+                  {"name": "first", "type": {"kind": "SCALAR", "name": "Long"}, "isDeprecated": false},
+                  {"name": "since", "type": {"kind": "SCALAR", "name": "DateTime"}, "isDeprecated": false}
                 ]}
               ]},
               {{string.Join(",\n      ", new[]
@@ -691,15 +751,35 @@ public class QueryBuilderTests
         await Assert.That(QueryBuilder.Print(literal!)).IsEqualTo(expected);
     }
 
-    /// <summary>The placeholder an argument is switched on with is a number too, not an empty string.</summary>
+    /// <summary>
+    /// The placeholder an argument is switched on with is a number too. Any other custom scalar's is
+    /// null, not an empty string: no value of a date or a UUID can be guessed, and an empty string is
+    /// one its server refuses.
+    /// </summary>
     [Test]
     [Arguments("Long", "0")]
     [Arguments("bigint", "0")]
     [Arguments("Decimal", "0.0")]
-    [Arguments("DateTime", "\"\"")]
+    [Arguments("DateTime", "null")]
+    [Arguments("UUID", "null")]
+    [Arguments("String", "\"\"")]
     public async Task ANumericCustomScalarsPlaceholderIsANumber(string type, string expected) =>
         await Assert.That(QueryBuilder.Print(QueryBuilder.DefaultValue(customScalars, new() {Kind = "SCALAR", Name = type})))
             .IsEqualTo(expected);
+
+    [Test]
+    public async Task SwitchingOnADateArgumentWritesNull() =>
+        await Assert.That(QueryBuilder.ToggleArgument(customScalars, "{ pick }", 0, Path("pick"), ["since"]))
+            .IsEqualTo("{ pick(since: null) }");
+
+    /// <summary>An emptied box for a custom scalar, numeric or not, is no value rather than "".</summary>
+    [Test]
+    [Arguments("DateTime")]
+    [Arguments("UUID")]
+    [Arguments("Long")]
+    public async Task AnEmptyBoxForACustomScalarIsNull(string type) =>
+        await Assert.That(QueryBuilder.Print(QueryBuilder.Literal(customScalars, new() {Kind = "SCALAR", Name = type}, "")!))
+            .IsEqualTo("null");
 
     [Test]
     public async Task SwitchingOnANumericCustomScalarArgumentWritesANumber() =>
@@ -1214,7 +1294,7 @@ public class QueryBuilderTests
             .IsEqualTo(
                 """
                 mutation MyMutation {
-                  rename(id: "", name: "") {
+                  rename(id: null, name: "") {
                     id
                   }
                 }
@@ -1303,9 +1383,10 @@ public class QueryBuilderTests
     // ---- What it builds is valid ----
 
     // Everything the builder can put in validates: each root field, each with a placeholder for every
-    // argument it takes, and each input object argument with every one of its fields filled in.
+    // argument it takes, and each input object argument with every one of its fields filled in. All but
+    // a required ID, whose placeholder is null for the editor to mark, as no value of one can be guessed.
     [Test]
-    public async Task EverythingItAddsValidates()
+    public async Task EverythingItAddsValidatesButARequiredId()
     {
         var validator = new SchemaValidator(schema);
         foreach (var field in schema.Find(schema.QueryTypeName)!.Fields!)
@@ -1356,7 +1437,8 @@ public class QueryBuilderTests
     static async Task AssertValid(SchemaValidator validator, string text)
     {
         var errors = validator.Validate(DocumentInfo.Parse(text))
-            .Where(_ => _.IsError)
+            .Where(_ => _.IsError &&
+                        _.Message != "Expected value of type \"ID!\", found null.")
             .Select(_ => _.Message)
             .ToList();
 

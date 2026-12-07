@@ -331,7 +331,7 @@ public class QueryBuilderPaneTests
             query Q { version }
 
             mutation MyMutation {
-              rename(id: "", name: "") {
+              rename(id: null, name: "") {
                 id
               }
             }
