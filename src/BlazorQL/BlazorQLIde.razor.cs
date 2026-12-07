@@ -147,6 +147,14 @@ public partial class BlazorQLIde :
     bool shortKeysOpen;
     bool importOpen;
 
+    /// <summary>
+    /// A run held back while the user is asked whether to send an operation the validator found
+    /// errors in. Its presence is what shows the dialog.
+    /// </summary>
+    PendingRun? pendingRun;
+
+    sealed record PendingRun(string Query, string? OperationName, bool MultipleOperations, IReadOnlyList<OperationDiagnostic> Errors);
+
     // M7: the status footer under the response pane, and the pending focus request the Ctrl-Alt-K
     // shortcut leaves for the render that opens the docs pane.
     string? statusLine;
@@ -681,16 +689,9 @@ public partial class BlazorQLIde :
             var markers = new List<MarkerData>();
             // One index for the pass rather than a scan from the top of the document per marker.
             var lines = new LineIndex(text);
-            if (validator is not null)
+            foreach (var diagnostic in Diagnose(document))
             {
-                foreach (var diagnostic in validator.Validate(document))
-                {
-                    markers.Add(ToMarker(lines, text, diagnostic.Message, diagnostic.IsError, diagnostic.Line, diagnostic.Column));
-                }
-            }
-            else if (document.SyntaxError is not null)
-            {
-                markers.Add(ToMarker(lines, text, $"Syntax Error: {document.SyntaxError}", isError: true, document.SyntaxErrorLine, document.SyntaxErrorColumn));
+                markers.Add(ToMarker(lines, text, diagnostic.Message, diagnostic.IsError, diagnostic.Line, diagnostic.Column));
             }
 
             await Global.SetModelMarkers(JS, operationModel, "blazorql", markers);
@@ -701,6 +702,29 @@ public partial class BlazorQLIde :
             // Diagnostics are best-effort; never disrupt typing.
         }
     }
+
+    /// <summary>
+    /// What the editor marks for a document: the validator's diagnostics once a schema has loaded,
+    /// and before that the syntax error alone, which needs no schema to find.
+    /// </summary>
+    IReadOnlyList<OperationDiagnostic> Diagnose(DocumentInfo document)
+    {
+        if (validator is not null)
+        {
+            return validator.Validate(document);
+        }
+
+        if (document.SyntaxError is not null)
+        {
+            return [new($"Syntax Error: {document.SyntaxError}", IsError: true, document.SyntaxErrorLine, document.SyntaxErrorColumn)];
+        }
+
+        return [];
+    }
+
+    /// <summary>What the editor marks as errors, leaving out the deprecation warnings.</summary>
+    IReadOnlyList<OperationDiagnostic> ErrorsIn(DocumentInfo document) =>
+        [.. Diagnose(document).Where(_ => _.IsError)];
 
     async Task CheckVariables(DocumentInfo document)
     {
@@ -1719,6 +1743,8 @@ public partial class BlazorQLIde :
     /// </summary>
     void AbandonRun()
     {
+        // A run waiting on the user belongs to the tab too
+        pendingRun = null;
         if (execution is null)
         {
             return;
@@ -1730,7 +1756,11 @@ public partial class BlazorQLIde :
         runGeneration++;
     }
 
-    async Task Run(string query, string? operationName, bool multipleOperations)
+    /// <summary>
+    /// Runs the query, unless the validator finds errors in it: then the user is asked first.
+    /// <paramref name="confirmed"/> is true once the user has been asked, and chose to run it anyway.
+    /// </summary>
+    async Task Run(string query, string? operationName, bool multipleOperations, bool confirmed = false)
     {
         // Whatever was running belongs to an earlier ask. Cancel it, and take the generation with
         // it: from here the older run owns none of the response pane, the status line or the
@@ -1754,6 +1784,18 @@ public partial class BlazorQLIde :
         if (headersError is not null)
         {
             await SetResponse(ErrorJson(headersError));
+            return;
+        }
+
+        // An error the editor marks is one the server is likely to refuse, so the user is asked
+        // before it is sent. After the leaf filling, which is what fixes a bare object field, and
+        // before anything is recorded: a run the user cancels never happened. The whole document
+        // counts, not just the operation run, because a server validates the whole document.
+        if (!confirmed &&
+            ErrorsIn(DocumentInfo.Parse(query)) is { Count: > 0 } errors)
+        {
+            pendingRun = new(query, operationName, multipleOperations, errors);
+            StateHasChanged();
             return;
         }
 
@@ -2313,6 +2355,24 @@ public partial class BlazorQLIde :
 
     void CloseImport() =>
         importOpen = false;
+
+    void CancelPendingRun() =>
+        pendingRun = null;
+
+    /// <summary>
+    /// Sends the held run: the query the errors were listed for, which is what the user agreed to
+    /// send.
+    /// </summary>
+    Task RunAnyway()
+    {
+        if (pendingRun is not { } run)
+        {
+            return Task.CompletedTask;
+        }
+
+        pendingRun = null;
+        return Run(run.Query, run.OperationName, run.MultipleOperations, confirmed: true);
+    }
 
     /// <summary>
     /// Turns imported requests into tabs, one each, the way a generated document becomes one: the

@@ -147,4 +147,54 @@ public class DialogTests
         await Assert.That(cut.Markup).Contains("Ctrl-Enter");
         await Assert.That(cut.Markup).Contains("Monaco/VS Code keybindings");
     }
+
+    [Test]
+    public async Task RunWithErrorsListsEachErrorWithItsPosition()
+    {
+        using var context = new BunitContext();
+        var cut = context.Render<RunWithErrorsDialog>(_ => _
+            .Add(
+                _ => _.Errors,
+                [
+                    new("Cannot query field \"nope\" on type \"Query\".", IsError: true, 1, 3),
+                    new("Unknown argument \"limit\" on field \"Query.test\".", IsError: true, 2, 8)
+                ]));
+
+        await Assert.That(cut.Find("[data-testid='run-errors-dialog']").GetAttribute("role")).IsEqualTo("dialog");
+        await Assert.That(cut.Find(".blazorql-run-errors-label").TextContent).Contains("2 errors");
+        var items = cut.FindAll("[data-testid='run-errors-list'] li");
+        await Assert.That(items).Count().IsEqualTo(2);
+        await Assert.That(items[0].TextContent).Contains("1:3").And.Contains("Cannot query field \"nope\"");
+        await Assert.That(items[1].TextContent).Contains("2:8").And.Contains("Unknown argument \"limit\"");
+    }
+
+    [Test]
+    public async Task RunWithErrorsSaysAnErrorWhenThereIsOne()
+    {
+        using var context = new BunitContext();
+        var cut = context.Render<RunWithErrorsDialog>(_ => _
+            .Add(_ => _.Errors, [new("Syntax Error: Expected Name, found <EOF>.", IsError: true, 1, 2)]));
+
+        await Assert.That(cut.Find(".blazorql-run-errors-label").TextContent).Contains("an error");
+    }
+
+    [Test]
+    public async Task RunWithErrorsRunsOnlyWhenConfirmed()
+    {
+        using var context = new BunitContext();
+        var ran = 0;
+        var closed = 0;
+        var cut = context.Render<RunWithErrorsDialog>(_ => _
+            .Add(_ => _.Errors, [new("Cannot query field \"nope\" on type \"Query\".", IsError: true, 1, 3)])
+            .Add(_ => _.OnRun, () => ran++)
+            .Add(_ => _.OnClose, () => closed++));
+
+        cut.Find("[data-testid='run-errors-cancel']").Click();
+        cut.Find(".blazorql-dialog-overlay").KeyDown("Escape");
+        await Assert.That(closed).IsEqualTo(2);
+        await Assert.That(ran).IsEqualTo(0);
+
+        cut.Find("[data-testid='run-errors-confirm']").Click();
+        await Assert.That(ran).IsEqualTo(1);
+    }
 }
