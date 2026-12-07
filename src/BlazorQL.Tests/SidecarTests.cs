@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-
 /// <summary>
 /// The debug sidecar's capture: the <see cref="SidecarFetcher"/> decorator recording requests,
 /// documents, failures, and cancellation into the <see cref="SidecarStore"/>, plus the store's

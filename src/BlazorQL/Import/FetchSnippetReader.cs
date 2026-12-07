@@ -127,10 +127,9 @@ static class FetchSnippetReader
             var character = text[index];
             if (character is '"' or '\'')
             {
-                var quote = character;
                 index++;
                 while (index < text.Length &&
-                       text[index] != quote)
+                       text[index] != character)
                 {
                     index += text[index] == '\\'
                         ? 2

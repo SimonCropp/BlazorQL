@@ -1,4 +1,3 @@
-
 public class HistoryStoreTests
 {
     static HistoryStore BuildStore(

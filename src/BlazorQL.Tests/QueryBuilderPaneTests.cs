@@ -1,5 +1,3 @@
-using AngleSharp.Dom;
-
 /// <summary>
 /// bUnit coverage for the query builder pane over <see cref="BuilderSchema"/>. A small host plays
 /// the IDE — each edit the pane raises is applied to the text and the pane redrawn from the result —
@@ -161,7 +159,7 @@ public class QueryBuilderPaneTests
         await using var context = new BunitContext();
         var host = Render(context, "{ users(role: ADMIN) { id } }");
 
-        host.Find("select[data-testid='builder-value']").Change("EDITOR");
+        await host.Find("select[data-testid='builder-value']").ChangeAsync("EDITOR");
 
         await Assert.That(host.Text).IsEqualTo("{ users(role: EDITOR) { id } }");
     }
@@ -175,7 +173,7 @@ public class QueryBuilderPaneTests
         var input = host.Find("input[data-testid='builder-value']");
         await Assert.That(input.GetAttribute("value")).IsEqualTo("1");
 
-        input.Change("25");
+        await input.ChangeAsync("25");
         await Assert.That(host.Text).IsEqualTo("{ users(first: 25) { id } }");
     }
 
@@ -191,7 +189,7 @@ public class QueryBuilderPaneTests
         host.Click(Argument(argument));
         await Assert.That(host.Text).IsEqualTo($"{{ users({argument}: []) {{ id }} }}");
 
-        host.Find("input[data-testid='builder-value']").Change(typed);
+        await host.Find("input[data-testid='builder-value']").ChangeAsync(typed);
         await Assert.That(host.Text).IsEqualTo(expected);
     }
 
@@ -203,7 +201,7 @@ public class QueryBuilderPaneTests
         await using var context = new BunitContext();
         var host = Render(context, "{ users(first: 1) { id } }");
 
-        host.Find("input[data-testid='builder-value']").Change("ten");
+        await host.Find("input[data-testid='builder-value']").ChangeAsync("ten");
 
         await Assert.That(host.Edits).IsEqualTo(0);
         var input = host.Find("input[data-testid='builder-value']");
@@ -254,7 +252,7 @@ public class QueryBuilderPaneTests
         await using var context = new BunitContext();
         var host = Render(context, "query Q { version }");
 
-        host.Find("[data-testid='builder-operation-name']").Change("Renamed");
+        await host.Find("[data-testid='builder-operation-name']").ChangeAsync("Renamed");
 
         await Assert.That(host.Text).IsEqualTo("query Renamed { version }");
     }

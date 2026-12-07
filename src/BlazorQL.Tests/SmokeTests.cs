@@ -1,4 +1,3 @@
-
 public class SmokeTests
 {
     // Placeholder until the first real store lands: proves the test pipeline itself.

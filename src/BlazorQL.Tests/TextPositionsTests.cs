@@ -1,5 +1,3 @@
-using GraphQLParser;
-
 /// <summary>
 /// The validator's offset-to-position index has to put every diagnostic exactly where
 /// GraphQLParser's own conversion would, line terminators and all, so it is checked against that
@@ -50,7 +48,7 @@ public class TextPositionsTests
     [Test]
     public async Task ADiagnosticAfterACarriageReturnIsOnTheNextLine()
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, ProjectFiles.DocExplorerTests_schema_json)));
+        using var document = JsonDocument.Parse(await ProjectFiles.DocExplorerTests_schema_json.ReadAllTextAsync());
         var validator = new SchemaValidator(SchemaIndex.Parse(document.RootElement)!);
 
         var diagnostic = validator.Validate(DocumentInfo.Parse("{\r  nope\r}")).Single(_ => _.IsError);

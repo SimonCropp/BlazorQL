@@ -1,5 +1,3 @@
-using System.Net.WebSockets;
-
 /// <summary>
 /// The graphql-transport-ws state machine over a scripted socket: init/ack/subscribe framing, next
 /// payloads until complete, pings answered with pongs, keep-alives ignored, error frames thrown,

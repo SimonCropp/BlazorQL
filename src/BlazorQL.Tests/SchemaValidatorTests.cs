@@ -9,8 +9,7 @@ public class SchemaValidatorTests
 {
     static SchemaValidator Validator()
     {
-        var json = File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, ProjectFiles.DocExplorerTests_schema_json));
+        var json = ProjectFiles.DocExplorerTests_schema_json.ReadAllText();
         using var document = JsonDocument.Parse(json);
         return new(SchemaIndex.Parse(document.RootElement)!);
     }

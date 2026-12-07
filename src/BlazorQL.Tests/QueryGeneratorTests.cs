@@ -10,7 +10,7 @@ public class QueryGeneratorTests
 
     static SchemaIndex LoadSchema()
     {
-        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, ProjectFiles.DocExplorerTests_schema_json));
+        var json = ProjectFiles.DocExplorerTests_schema_json.ReadAllText();
         return Parse(json);
     }
 

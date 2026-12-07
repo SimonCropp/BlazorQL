@@ -1,5 +1,3 @@
-using GraphQLParser.AST;
-
 /// <summary>
 /// The query builder's edits, over <see cref="BuilderSchema"/>. Every edit is a splice, so each
 /// expectation is the whole document — what changed, and that nothing else did.

@@ -4,13 +4,13 @@ public class TabBarTests
     [Test]
     public async Task TheImportButtonRaisesOnImport()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var raised = 0;
         var cut = context.Render<TabBar>(_ => _
             .Add(_ => _.Store, Store())
             .Add(_ => _.OnImport, () => raised++));
 
-        cut.Find("[data-testid='tab-import']").Click();
+        await cut.Find("[data-testid='tab-import']").ClickAsync();
 
         await Assert.That(raised).IsEqualTo(1);
     }
@@ -22,7 +22,7 @@ public class TabBarTests
     [Test]
     public async Task TheImportButtonLabelsItselfForPointerAndScreenReaderAlike()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<TabBar>(_ => _
             .Add(_ => _.Store, Store()));
         var button = cut.Find("[data-testid='tab-import']");
@@ -34,13 +34,13 @@ public class TabBarTests
     [Test]
     public async Task TheAddButtonStillRaisesOnAdd()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var raised = 0;
         var cut = context.Render<TabBar>(_ => _
             .Add(_ => _.Store, Store())
             .Add(_ => _.OnAdd, () => raised++));
 
-        cut.Find("[data-testid='tab-add']").Click();
+        await cut.Find("[data-testid='tab-add']").ClickAsync();
 
         await Assert.That(raised).IsEqualTo(1);
     }
@@ -48,13 +48,13 @@ public class TabBarTests
     [Test]
     public async Task TheDuplicateButtonRaisesOnDuplicate()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var raised = 0;
         var cut = context.Render<TabBar>(_ => _
             .Add(_ => _.Store, Store())
             .Add(_ => _.OnDuplicate, () => raised++));
 
-        cut.Find("[data-testid='tab-duplicate']").Click();
+        await cut.Find("[data-testid='tab-duplicate']").ClickAsync();
 
         await Assert.That(raised).IsEqualTo(1);
     }
@@ -63,7 +63,7 @@ public class TabBarTests
     [Test]
     public async Task TheDuplicateButtonLabelsItselfForPointerAndScreenReaderAlike()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<TabBar>(_ => _
             .Add(_ => _.Store, Store()));
         var button = cut.Find("[data-testid='tab-duplicate']");

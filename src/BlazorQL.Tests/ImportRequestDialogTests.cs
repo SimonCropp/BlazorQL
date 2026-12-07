@@ -9,7 +9,7 @@ public class ImportRequestDialogTests
     [Test]
     public async Task AnEmptyDialogShowsNoSummaryAndCannotImport()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<ImportRequestDialog>();
 
         await Assert.That(cut.Find("[data-testid='import-dialog']").GetAttribute("role")).IsEqualTo("dialog");
@@ -20,7 +20,7 @@ public class ImportRequestDialogTests
     [Test]
     public async Task UnrecognisedTextKeepsImportDisabledAndShowsWhy()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<ImportRequestDialog>();
 
         Paste(cut, "hello world");
@@ -34,7 +34,7 @@ public class ImportRequestDialogTests
     [Test]
     public async Task APastedCurlEnablesImportAndSummarisesTheRequest()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<ImportRequestDialog>();
 
         Paste(cut, curl);
@@ -46,7 +46,7 @@ public class ImportRequestDialogTests
     [Test]
     public async Task AnAnonymousOperationIsSummarisedByItsKind()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<ImportRequestDialog>();
 
         Paste(cut, """{"query":"{ hero { name } }"}""");
@@ -61,7 +61,7 @@ public class ImportRequestDialogTests
     [Test]
     public async Task HeaderCountsBecomeIgnoredWhenTheHeadersEditorIsOff()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<ImportRequestDialog>(_ => _
             .Add(_ => _.HeadersEnabled, false));
 
@@ -75,7 +75,7 @@ public class ImportRequestDialogTests
     [Test]
     public async Task ABatchedBodySummarisesEveryOperation()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<ImportRequestDialog>();
 
         Paste(cut, """[{"query":"query A{a}"},{"query":"mutation B{b}"},{"query":"query C{c}"}]""");
@@ -86,13 +86,13 @@ public class ImportRequestDialogTests
     [Test]
     public async Task ImportRaisesEveryParsedRequest()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         IReadOnlyList<ImportedRequest> imported = [];
         var cut = context.Render<ImportRequestDialog>(_ => _
             .Add(_ => _.OnImport, requests => imported = requests));
 
         Paste(cut, curl);
-        cut.Find("[data-testid='import-confirm']").Click();
+        await cut.Find("[data-testid='import-confirm']").ClickAsync();
 
         await Assert.That(imported).Count().IsEqualTo(1);
         using (Assert.Multiple())
@@ -109,7 +109,7 @@ public class ImportRequestDialogTests
     [Test]
     public async Task ClearingTheTextDisablesImportWithoutAnError()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<ImportRequestDialog>();
 
         Paste(cut, curl);
@@ -128,29 +128,29 @@ public class ImportRequestDialogTests
     [Test]
     public async Task CtrlEnterImportsAndPlainEnterDoesNot()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var raised = 0;
         var cut = context.Render<ImportRequestDialog>(_ => _
             .Add(_ => _.OnImport, _ => raised++));
 
         Paste(cut, curl);
-        cut.Find("[data-testid='import-text']").KeyDown(Key.Enter);
+        await cut.Find("[data-testid='import-text']").KeyDownAsync(Key.Enter);
         await Assert.That(raised).IsZero();
 
-        cut.Find("[data-testid='import-text']").KeyDown(Key.Enter + Key.Control);
+        await cut.Find("[data-testid='import-text']").KeyDownAsync(Key.Enter + Key.Control);
         await Assert.That(raised).IsEqualTo(1);
     }
 
     [Test]
     public async Task CtrlEnterDoesNothingWhileTheTextDoesNotParse()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var raised = 0;
         var cut = context.Render<ImportRequestDialog>(_ => _
             .Add(_ => _.OnImport, _ => raised++));
 
         Paste(cut, "hello world");
-        cut.Find("[data-testid='import-text']").KeyDown(Key.Enter + Key.Control);
+        await cut.Find("[data-testid='import-text']").KeyDownAsync(Key.Enter + Key.Control);
 
         await Assert.That(raised).IsZero();
     }
@@ -162,15 +162,15 @@ public class ImportRequestDialogTests
     [Test]
     public async Task EscapeOverlayClickCancelAndTheCloseButtonAllClose()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var closed = 0;
         var cut = context.Render<ImportRequestDialog>(_ => _
             .Add(_ => _.OnClose, () => closed++));
 
-        cut.Find(".blazorql-dialog-overlay").KeyDown("Escape");
-        cut.Find(".blazorql-dialog-overlay").Click();
-        cut.Find(".blazorql-dialog-close").Click();
-        cut.Find("[data-testid='import-cancel']").Click();
+        await cut.Find(".blazorql-dialog-overlay").KeyDownAsync("Escape");
+        await cut.Find(".blazorql-dialog-overlay").ClickAsync();
+        await cut.Find(".blazorql-dialog-close").ClickAsync();
+        await cut.Find("[data-testid='import-cancel']").ClickAsync();
 
         await Assert.That(closed).IsEqualTo(4);
     }

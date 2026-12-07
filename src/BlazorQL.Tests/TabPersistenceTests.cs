@@ -1,4 +1,3 @@
-
 public class TabPersistenceTests
 {
     static TabStore BuildStore()

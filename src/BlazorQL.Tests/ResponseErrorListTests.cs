@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 /// <summary>bUnit coverage for the per-error actions under the response pane.</summary>
 public class ResponseErrorListTests
 {
@@ -22,7 +21,7 @@ public class ResponseErrorListTests
     [Test]
     public async Task RendersARowPerActionableError()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
 
         var cut = Render(
             context,
@@ -41,7 +40,7 @@ public class ResponseErrorListTests
     [Test]
     public async Task SkipsAnErrorWithNoPath()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
 
         var cut = Render(
             context,
@@ -56,7 +55,7 @@ public class ResponseErrorListTests
     [Test]
     public async Task RendersNothingWhenNoErrorNamesAField()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
 
         var cut = Render(context, [Error("no path here")]);
 
@@ -66,7 +65,7 @@ public class ResponseErrorListTests
     [Test]
     public async Task RendersNothingWithoutErrors()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
 
         var cut = Render(context, []);
 
@@ -76,15 +75,15 @@ public class ResponseErrorListTests
     [Test]
     public async Task RemoveRaisesTheErrorItBelongsTo()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         ResponseError? raised = null;
 
         var cut = Render(
             context,
             [Error("first", "a"), Error("second", "b")],
             EventCallback.Factory.Create<ResponseError>(this, _ => raised = _));
-        cut.FindAll("[data-testid='response-error-remove']")[1]
-            .Click();
+        await cut.FindAll("[data-testid='response-error-remove']")[1]
+            .ClickAsync();
 
         await Assert.That(raised).IsNotNull();
         await Assert.That(raised!.PathText).IsEqualTo("b");
@@ -94,7 +93,7 @@ public class ResponseErrorListTests
     [Test]
     public async Task TheButtonNamesTheFieldItWouldRemove()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
 
         var cut = Render(context, [Error("boom", "accessGroups", "members")]);
 

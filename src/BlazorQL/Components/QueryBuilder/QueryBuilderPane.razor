@@ -20,14 +20,13 @@ else
     <div class="blazorql-builder" data-testid="builder">
         @for (var index = 0; index < Document.Definitions.Count; index++)
         {
-            var definition = index;
             @switch (Document.Definitions[index])
             {
                 case GraphQLOperationDefinition operation:
-                    @OperationSection(definition, operation)
+                    @OperationSection(index, operation)
                     break;
                 case GraphQLFragmentDefinition fragment:
-                    @FragmentSection(definition, fragment)
+                    @FragmentSection(index, fragment)
                     break;
             }
         }

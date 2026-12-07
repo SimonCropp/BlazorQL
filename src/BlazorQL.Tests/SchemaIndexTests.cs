@@ -1,8 +1,7 @@
-
 public class SchemaIndexTests
 {
     static string SchemaJson() =>
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, ProjectFiles.DocExplorerTests_schema_json));
+        ProjectFiles.DocExplorerTests_schema_json.ReadAllText();
 
     [Test]
     public async Task ParsesAWrappedIntrospectionResult()

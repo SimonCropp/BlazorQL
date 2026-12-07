@@ -45,14 +45,14 @@ public class DocExplorerTests
     [Test]
     public async Task DeprecatedFieldsToggleRevealsTheSection()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = Render(context);
         NavigateToType(cut, "Query");
 
         // Hidden until asked for.
         await Assert.That(cut.Markup).DoesNotContain("oldField");
 
-        cut.FindAll(".blazorql-doc-toggle").Single(_ => _.TextContent == "Show Deprecated Fields").Click();
+        await cut.FindAll(".blazorql-doc-toggle").Single(_ => _.TextContent == "Show Deprecated Fields").ClickAsync();
         await Assert.That(cut.Markup).Contains("oldField");
         await Assert.That(cut.Markup).Contains("Deprecated Fields");
         await Assert.That(cut.FindAll(".blazorql-doc-toggle")).IsEmpty();
@@ -104,16 +104,16 @@ public class DocExplorerTests
     [Test]
     public async Task BackWalksUpTheStack()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = Render(context);
         NavigateToType(cut, "Query");
         NavigateToField(cut, "person");
 
         var back = cut.Find("[data-testid='doc-back']");
         await Assert.That(back.GetAttribute("aria-label")).IsEqualTo("Go back to Query");
-        back.Click();
+        await back.ClickAsync();
         await Assert.That(cut.Find("[data-testid='doc-back']").GetAttribute("aria-label")).IsEqualTo("Go back to Docs");
-        cut.Find("[data-testid='doc-back']").Click();
+        await cut.Find("[data-testid='doc-back']").ClickAsync();
         await Assert.That(cut.FindAll("[data-testid='doc-back']")).IsEmpty();
         await Assert.That(cut.Markup).Contains("Root Types");
     }
@@ -121,18 +121,18 @@ public class DocExplorerTests
     [Test]
     public async Task SearchMatchesTypesFieldsAndArguments()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = Render(context);
 
-        cut.Find("[data-testid='doc-search'] input").Input("person");
-        cut.WaitForState(() => cut.FindAll(".blazorql-doc-search-result").Count > 0, TimeSpan.FromSeconds(5));
+        await cut.Find("[data-testid='doc-search'] input").InputAsync("person");
+        await cut.WaitForStateAsync(() => cut.FindAll(".blazorql-doc-search-result").Count > 0, TimeSpan.FromSeconds(5));
         var results = cut.FindAll(".blazorql-doc-search-result").Select(_ => _.TextContent).ToList();
         await Assert.That(results).Contains("Person");
         await Assert.That(results).Contains("Query.person");
 
         // An argument match renders Type.field(arg: ArgType).
-        cut.Find("[data-testid='doc-search'] input").Input("term");
-        cut.WaitForState(
+        await cut.Find("[data-testid='doc-search'] input").InputAsync("term");
+        await cut.WaitForStateAsync(
             () => cut.FindAll(".blazorql-doc-search-result").Any(_ => _.TextContent == "Query.search(term: String!)"),
             TimeSpan.FromSeconds(5));
     }
@@ -176,12 +176,12 @@ public class DocExplorerTests
     [Test]
     public async Task SearchBucketsTheCurrentTypeFirst()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = Render(context);
         NavigateToType(cut, "Person");
 
-        cut.Find("[data-testid='doc-search'] input").Input("name");
-        cut.WaitForState(() => cut.FindAll(".blazorql-doc-search-result").Count > 0, TimeSpan.FromSeconds(5));
+        await cut.Find("[data-testid='doc-search'] input").InputAsync("name");
+        await cut.WaitForStateAsync(() => cut.FindAll(".blazorql-doc-search-result").Count > 0, TimeSpan.FromSeconds(5));
 
         // The open type's matches come first, everything else after the divider.
         var results = cut.FindAll(".blazorql-doc-search-result").Select(_ => _.TextContent).ToList();
@@ -221,15 +221,15 @@ public class DocExplorerTests
     [Test]
     public async Task SearchFindsTheOpenTypesMatchesPastTheCap()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var navigator = new DocExplorerNavigator();
         var cut = context.Render<DocExplorer>(_ => _
             .Add(_ => _.Schema, ManyTypesSchema())
             .Add(_ => _.Navigator, navigator));
         await cut.InvokeAsync(() => navigator.NavigateTo(new("Type", "Type150")));
 
-        cut.Find("[data-testid='doc-search'] input").Input("field");
-        cut.WaitForState(() => cut.FindAll(".blazorql-doc-search-result").Count > 0, TimeSpan.FromSeconds(5));
+        await cut.Find("[data-testid='doc-search'] input").InputAsync("field");
+        await cut.WaitForStateAsync(() => cut.FindAll(".blazorql-doc-search-result").Count > 0, TimeSpan.FromSeconds(5));
 
         var results = cut.FindAll(".blazorql-doc-search-result").Select(_ => _.TextContent).ToList();
         string[] expected = [.. Enumerable.Range(0, 10).Select(_ => $"Type150.field{_}")];
@@ -256,8 +256,8 @@ public class DocExplorerTests
         await using var context = new BunitContext();
         var cut = Render(context);
 
-        cut.Find("[data-testid='doc-search'] input").Input("hasArgs");
-        cut.WaitForState(
+        await cut.Find("[data-testid='doc-search'] input").InputAsync("hasArgs");
+        await cut.WaitForStateAsync(
             () => cut.FindAll(".blazorql-doc-search-result").Any(_ => _.TextContent == "Query.hasArgs"),
             TimeSpan.FromSeconds(5));
         // Awaited: the synchronous Click is fire-and-forget, and with the debounce's render still
@@ -272,7 +272,7 @@ public class DocExplorerTests
     [Test]
     public async Task NavigatorJumpsToTheReferencedField()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var navigator = new DocExplorerNavigator();
         // A reference that arrived before the explorer mounted is applied on mount.
         navigator.NavigateTo(new("Field", "Query", "person"));
@@ -283,7 +283,7 @@ public class DocExplorerTests
 
         // A reference while mounted navigates immediately.
         navigator.NavigateTo(new("Type", "Color"));
-        cut.WaitForState(() => cut.Find(".blazorql-doc-title").TextContent == "Color", TimeSpan.FromSeconds(5));
+        await cut.WaitForStateAsync(() => cut.Find(".blazorql-doc-title").TextContent == "Color", TimeSpan.FromSeconds(5));
     }
 
     [Test]
@@ -320,7 +320,7 @@ public class DocExplorerTests
         await Assert.That(generated).StartsWith("query Query {");
 
         // An enum page has no button in the header.
-        cut.Find("[data-testid='doc-back']").Click();
+        await cut.Find("[data-testid='doc-back']").ClickAsync();
         NavigateToType(cut, "Color");
         await Assert.That(cut.FindAll(".blazorql-docs-header [data-testid='doc-generate']")).IsEmpty();
     }
@@ -328,7 +328,7 @@ public class DocExplorerTests
     [Test]
     public async Task NoSchemaShowsThePlaceholder()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = context.Render<DocExplorer>();
         await Assert.That(cut.Markup).Contains("No GraphQL schema available");
     }
@@ -336,7 +336,7 @@ public class DocExplorerTests
     [Test]
     public async Task SdlToggleIsHiddenWithoutTheSdl()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = Render(context);
         await Assert.That(cut.FindAll("[data-testid='doc-sdl']")).IsEmpty();
     }

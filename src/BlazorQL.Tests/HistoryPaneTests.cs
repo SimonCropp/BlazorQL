@@ -19,7 +19,7 @@ public class HistoryPaneTests
     [Test]
     public async Task ItemsRenderNewestFirst()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = Render(context, BuildStore());
 
         string[] expected = ["{ third }", "{ second }", "{ first }"];
@@ -29,7 +29,7 @@ public class HistoryPaneTests
     [Test]
     public async Task FavoritesRenderFirst()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var store = BuildStore();
         // Favorite the oldest item; it moves to the top block.
         store.ToggleFavorite(store.Items[2]);
@@ -43,28 +43,28 @@ public class HistoryPaneTests
     [Test]
     public async Task SelectRaisesTheItem()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var store = BuildStore();
         HistoryItem? selected = null;
         var cut = context.Render<HistoryPane>(_ => _
             .Add(_ => _.Store, store)
             .Add(_ => _.OnSelect, item => selected = item));
 
-        cut.FindAll("[data-testid='history-item']")[0].Click();
+        await cut.FindAll("[data-testid='history-item']")[0].ClickAsync();
         await Assert.That(selected).IsSameReferenceAs(store.Items[0]);
     }
 
     [Test]
     public async Task LabelEditCommitsOnEnter()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var store = BuildStore();
         var cut = Render(context, store);
 
-        cut.FindAll("[aria-label='Edit label']")[0].Click();
+        await cut.FindAll("[aria-label='Edit label']")[0].ClickAsync();
         var input = cut.Find("[data-testid='history-label-input']");
-        input.Input("Renamed");
-        input.KeyDown("Enter");
+        await input.InputAsync("Renamed");
+        await input.KeyDownAsync("Enter");
 
         await Assert.That(store.Items[0].Label).IsEqualTo("Renamed");
         await Assert.That(ItemTexts(cut)[0]).IsEqualTo("Renamed");
@@ -73,14 +73,14 @@ public class HistoryPaneTests
     [Test]
     public async Task LabelEditCancelsOnEscape()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var store = BuildStore();
         var cut = Render(context, store);
 
-        cut.FindAll("[aria-label='Edit label']")[0].Click();
+        await cut.FindAll("[aria-label='Edit label']")[0].ClickAsync();
         var input = cut.Find("[data-testid='history-label-input']");
-        input.Input("Abandoned");
-        input.KeyDown("Escape");
+        await input.InputAsync("Abandoned");
+        await input.KeyDownAsync("Escape");
 
         await Assert.That(store.Items[0].Label).IsNull();
         await Assert.That(ItemTexts(cut)[0]).IsEqualTo("{ third }");
@@ -89,10 +89,10 @@ public class HistoryPaneTests
     [Test]
     public async Task SearchFiltersCaseInsensitively()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var cut = Render(context, BuildStore());
 
-        cut.Find("[data-testid='history-search']").Input("SECOND");
+        await cut.Find("[data-testid='history-search']").InputAsync("SECOND");
         string[] expected = ["{ second }"];
         await Assert.That(ItemTexts(cut)).IsEquivalentTo(expected, CollectionOrdering.Matching);
     }
@@ -100,11 +100,11 @@ public class HistoryPaneTests
     [Test]
     public async Task FavoriteToggleMovesTheItem()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var store = BuildStore();
         var cut = Render(context, store);
 
-        cut.FindAll("[aria-label='Add favorite']")[1].Click();
+        await cut.FindAll("[aria-label='Add favorite']")[1].ClickAsync();
         await Assert.That(store.Favorites[0].Query).IsEqualTo("{ second }");
         await Assert.That(ItemTexts(cut)[0]).IsEqualTo("{ second }");
     }
@@ -112,11 +112,11 @@ public class HistoryPaneTests
     [Test]
     public async Task DeleteRemovesTheItem()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var store = BuildStore();
         var cut = Render(context, store);
 
-        cut.FindAll("[aria-label='Delete from history']")[0].Click();
+        await cut.FindAll("[aria-label='Delete from history']")[0].ClickAsync();
         string[] expected = ["{ second }", "{ first }"];
         await Assert.That(ItemTexts(cut)).IsEquivalentTo(expected, CollectionOrdering.Matching);
     }
@@ -124,14 +124,14 @@ public class HistoryPaneTests
     [Test]
     public async Task ClearDisablesWhenEmpty()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
         var store = BuildStore();
         var cut = Render(context, store);
 
         var clear = cut.Find("[data-testid='history-clear']");
         await Assert.That(clear.HasAttribute("disabled")).IsFalse();
 
-        clear.Click();
+        await clear.ClickAsync();
         await Assert.That(store.Items).IsEmpty();
         await Assert.That(cut.Find("[data-testid='history-clear']").HasAttribute("disabled")).IsTrue();
     }

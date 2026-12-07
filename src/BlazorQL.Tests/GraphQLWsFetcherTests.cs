@@ -1,6 +1,3 @@
-using System.Net.Sockets;
-using System.Net.WebSockets;
-using System.Security.Cryptography;
 /// <summary>
 /// The websocket fetcher against a real socket, which is where the behaviour that matters lives:
 /// a server that goes silent (closing politely means waiting for the peer's close frame, inside the
@@ -100,7 +97,7 @@ public class GraphQLWsFetcherTests
 
         // Not stop's token: it is cancelled by now, so it would fail the wait whenever the frame
         // had yet to land rather than waiting for it.
-        var frame = await received.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        var frame = await received.Task.WaitAsync(TimeSpan.FromSeconds(20), stop.Token);
         await Assert.That(frame).IsEqualTo("""{"id":"1","type":"complete"}""");
     }
 
@@ -207,7 +204,7 @@ public class GraphQLWsFetcherTests
             }
             catch (Exception exception)
             {
-                Console.Out.WriteLine($"Test server stopped: {exception.Message}");
+                await Console.Out.WriteLineAsync($"Test server stopped: {exception.Message}");
             }
         }
 

@@ -1,4 +1,3 @@
-
 public class TypeRefTests
 {
     static TypeRef Named(string name) =>

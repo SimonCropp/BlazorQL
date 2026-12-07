@@ -33,7 +33,7 @@ public class IdeDisposeTests
             started.TrySetResult();
             await release.Task;
             using var document = JsonDocument.Parse(
-                await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, ProjectFiles.DocExplorerTests_schema_json), cancel));
+                await ProjectFiles.DocExplorerTests_schema_json.ReadAllTextAsync(cancel));
             yield return document.RootElement.Clone();
         }
     }
