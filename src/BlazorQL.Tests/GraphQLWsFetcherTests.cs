@@ -96,8 +96,9 @@ public class GraphQLWsFetcherTests
             });
 
         // Not stop's token: it is cancelled by now, so it would fail the wait whenever the frame
-        // had yet to land rather than waiting for it.
-        var frame = await received.Task.WaitAsync(TimeSpan.FromSeconds(20), stop.Token);
+        // had yet to land rather than waiting for it. Cancel.None is explicit so that a cleanup
+        // preferring the overload with cancellation has nothing to fill in with stop's token.
+        var frame = await received.Task.WaitAsync(TimeSpan.FromSeconds(20), Cancel.None);
         await Assert.That(frame).IsEqualTo("""{"id":"1","type":"complete"}""");
     }
 
