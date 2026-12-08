@@ -30,10 +30,10 @@ public class AuthenticatedEndpointTests :
         var page = await OpenIdeAsync();
 
         await page.ClickAsync("[data-testid='sidebar-docs']");
-        await page.WaitForSelectorAsync("[data-testid='doc-root']", new() {Timeout = 30_000});
+        await page.WaitForSelectorAsync("[data-testid='doc-root']", timeout: 30_000);
         await page.WaitForSelectorAsync(
             "[data-testid='plugin-pane']:has-text('TestEnum')",
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

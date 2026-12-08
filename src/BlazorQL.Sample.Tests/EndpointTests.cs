@@ -23,8 +23,7 @@ public class EndpointTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('Introspection failed'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         // Cleared, the built-in schema loads and executes again.
         await page.FillAsync("[data-testid='endpoint']", "");
@@ -38,8 +37,7 @@ public class EndpointTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('abc123'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     /// <summary>
@@ -65,11 +63,8 @@ public class EndpointTests :
                 try
                 {
                     await route.FulfillAsync(
-                        new()
-                        {
-                            ContentType = "application/json",
-                            Body = slowSchema
-                        });
+                        contentType: "application/json",
+                        body: slowSchema);
                 }
                 finally
                 {

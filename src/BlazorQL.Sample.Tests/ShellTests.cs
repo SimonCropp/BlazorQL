@@ -64,8 +64,7 @@ public class ShellTests :
                     .getModels()
                     .some(_ => _.uri.path.includes('operation') && ({condition}))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
     /// <summary>
     /// Waits until the editor models satisfy the condition, in which <c>text('variables')</c> reads the
@@ -83,8 +82,7 @@ public class ShellTests :
                 return {{condition}};
             }
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
     /// <summary>
     /// Waits until the persisted tab state satisfies the condition, in which <c>tabs</c> is the stored
@@ -99,8 +97,7 @@ public class ShellTests :
                 return {{condition}};
             }
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
     /// <summary>
     /// A share link opens beside the user's tabs rather than over the active one, and comes off the
@@ -181,7 +178,7 @@ public class ShellTests :
         // LoadActiveTab clears the status line after its last editor write, so the line going is the
         // sign the tab has loaded.
         await page.ClickAsync(".blazorql-tab-button:has-text('Source')");
-        await page.WaitForSelectorAsync("[data-testid='status-line']", new() {State = WaitForSelectorState.Detached});
+        await page.WaitForSelectorAsync("[data-testid='status-line']", state: WaitForSelectorState.Detached);
 
         // The variables editor exists while the tools strip is collapsed.
         await page.SetModelValueAsync("variables", """{"x": 1}""");
@@ -193,7 +190,7 @@ public class ShellTests :
         await page.WaitForSelectorAsync("[data-testid='status-line']", 10);
 
         await page.ClickAsync("[data-testid='tab-duplicate']");
-        await page.WaitForSelectorAsync("[data-testid='status-line']", new() {State = WaitForSelectorState.Detached});
+        await page.WaitForSelectorAsync("[data-testid='status-line']", state: WaitForSelectorState.Detached);
 
         var titles = await page.Locator(".blazorql-tab-button").AllInnerTextsAsync();
         var selected = await page.Locator(".blazorql-tab").Nth(1).GetAttributeAsync("aria-selected");
@@ -271,8 +268,7 @@ public class ShellTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('invalid JSON'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     [Test]
@@ -292,8 +288,7 @@ public class ShellTests :
                     .getModelMarkers({})
                     .some(_ => _.resource.path.includes('variables'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     [Test]
@@ -315,8 +310,7 @@ public class ShellTests :
         await page.ClickAsync("[data-testid='sidebar-history']");
         await page.WaitForFunctionAsync(
             "() => !document.querySelector(\"[data-testid='plugin-pane']\")",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
     }
 
     [Test]
@@ -337,8 +331,7 @@ public class ShellTests :
             () => document.documentElement.dataset.theme === 'dark' &&
                   document.querySelector('.monaco-editor').classList.contains('vs-dark')
             """,
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         // Dark -> System: back to light, dark class gone.
         await page.ClickAsync("[data-testid='theme-toggle']");
@@ -347,8 +340,7 @@ public class ShellTests :
             () => document.documentElement.dataset.theme === 'light' &&
                   !document.querySelector('.monaco-editor').classList.contains('vs-dark')
             """,
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
     }
 
     [Test]
@@ -432,8 +424,7 @@ public class ShellTests :
                 return Math.abs(grow - 0.3) < 0.02;
             }
             """,
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

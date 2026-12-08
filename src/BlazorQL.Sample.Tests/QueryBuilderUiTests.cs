@@ -34,8 +34,7 @@ public class QueryBuilderUiTests :
                     .getModels()
                     .some(_ => _.uri.path.includes('response') && _.getValue().includes('Patrica'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -54,8 +53,7 @@ public class QueryBuilderUiTests :
         // Blazor writes an input's value as the property, which an attribute selector cannot see.
         await page.WaitForFunctionAsync(
             "() => document.querySelector(\"[data-testid='builder-operation-name']\")?.value === 'Typed'",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
     }
 
     // A click is one step of the editor's undo, so the obvious way back from a wrong click works.
@@ -116,7 +114,7 @@ public class QueryBuilderUiTests :
         page.WaitForFunctionAsync(
             "name => document.querySelector(\"[data-testid='builder-operation-name']\")?.value === name",
             operation,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
     // Monaco keeps the model's own line ends, which on Windows are CRLF; the tests compare the text
     // as the builder writes it.
@@ -133,5 +131,5 @@ public class QueryBuilderUiTests :
                     .replace(/\r\n/g, '\n') === expected
             """,
             expected,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 }

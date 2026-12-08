@@ -8,10 +8,7 @@ static class PageExtensions
     public static Task<IElementHandle?> WaitForSelectorAsync(this IPage page, string selector, int seconds) =>
         page.WaitForSelectorAsync(
             selector,
-            new()
-            {
-                Timeout = seconds * 1000
-            });
+            timeout: seconds * 1000);
 
     /// <summary>
     /// Opens the query-explorer page and waits until it is usable: Monaco mounted and the root

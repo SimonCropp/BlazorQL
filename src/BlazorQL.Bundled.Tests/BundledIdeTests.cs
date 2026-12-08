@@ -51,8 +51,7 @@ public class BundledIdeTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('abc123'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -64,12 +63,12 @@ public class BundledIdeTests :
         var page = await OpenIdeAsync();
 
         await page.ClickAsync("[data-testid='sidebar-docs']");
-        await page.WaitForSelectorAsync("[data-testid='doc-root']", new() {Timeout = 30_000});
+        await page.WaitForSelectorAsync("[data-testid='doc-root']", timeout: 30_000);
 
         // A type only the server could have told us about.
         await page.WaitForSelectorAsync(
             "[data-testid='plugin-pane']:has-text('TestEnum')",
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -93,7 +92,7 @@ public class BundledIdeTests :
             }
             """);
 
-        await page.WaitForSelectorAsync(".suggest-widget .monaco-list-row", new() {Timeout = 60_000});
+        await page.WaitForSelectorAsync(".suggest-widget .monaco-list-row", timeout: 60_000);
         var suggestions = await page.EvaluateAsync<string[]>(
             """
             () => Array.from(document.querySelectorAll('.suggest-widget .monaco-list-row'))
@@ -128,7 +127,7 @@ public class BundledIdeTests :
         await page.WaitForFunctionAsync(
             "key => (localStorage.getItem(key) ?? '').includes('marker-b7f2')",
             key,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         var strayKeys = await page.EvaluateAsync<string[]>(
             "() => Object.keys(localStorage).filter(_ => _.startsWith('blazorql:'))");
@@ -187,7 +186,7 @@ public class SubPathBundledIdeTests :
         await page.ClickAsync("[data-testid='sidebar-docs']");
         await page.WaitForSelectorAsync(
             "[data-testid='plugin-pane']:has-text('TestEnum')",
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -285,10 +284,9 @@ public class SplitEndpointTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('abc123'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
-        var status = await page.WaitForSelectorAsync("[data-testid='status-line']", new() {Timeout = 10_000});
+        var status = await page.WaitForSelectorAsync("[data-testid='status-line']", timeout: 10_000);
 
         await Assert.That(await status!.TextContentAsync()).StartsWith("200 ·").And.EndsWith("ms");
         await Assert.That(ConsoleErrors()).IsEmpty();

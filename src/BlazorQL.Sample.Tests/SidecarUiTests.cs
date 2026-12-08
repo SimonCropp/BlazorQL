@@ -23,7 +23,7 @@ public class SidecarUiTests :
 
         var rows = page.Locator("[data-testid='blazorql-sidecar-entries'] li");
         await Assert.That(await rows.CountAsync()).IsGreaterThanOrEqualTo(2);
-        var row = page.Locator("[data-testid='blazorql-sidecar-entries'] li", new() {HasTextString = "Echo"});
+        var row = page.Locator("[data-testid='blazorql-sidecar-entries'] li", hasTextString: "Echo");
         await row.ClickAsync();
 
         await page.WaitForSelectorAsync("[data-testid='blazorql-sidecar-detail']", 10);
@@ -72,8 +72,7 @@ public class SidecarUiTests :
         await page.Keyboard.PressAsync("Alt+g");
         await page.WaitForFunctionAsync(
             "() => !document.querySelector('[data-testid=blazorql-sidecar]')",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

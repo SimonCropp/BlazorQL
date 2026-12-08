@@ -81,8 +81,7 @@ public class DocExplorerUiTests :
                     .some(_ => _.uri.path.includes('schema.graphql') &&
                                _.getValue().includes('type Test'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         // Toggling back returns to the navigation view without disposing the editor.
         await page.ClickAsync("[data-testid='doc-sdl']");
@@ -107,8 +106,7 @@ public class DocExplorerUiTests :
                     .some(_ => _.uri.path.includes('blazorql-operation') &&
                                _.getValue().startsWith('query Person {'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
         await Assert.That(await page.Locator(".blazorql-tab").CountAsync()).IsEqualTo(2);
         await page.WaitForSelectorAsync(".blazorql-tab.blazorql-active .blazorql-tab-button:text-is('Person')", 10);
 
@@ -122,8 +120,7 @@ public class DocExplorerUiTests :
         await page.ClickAsync(".blazorql-docs-header [data-testid='doc-generate']");
         await page.WaitForFunctionAsync(
             "() => document.querySelectorAll('.blazorql-tab').length === 3",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

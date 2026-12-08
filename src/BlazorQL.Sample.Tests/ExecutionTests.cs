@@ -32,8 +32,7 @@ public class ExecutionTests :
                     .getModelMarkers({})
                     .some(_ => _.message.includes('Cannot query field'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     [Test]
@@ -52,8 +51,7 @@ public class ExecutionTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('abc123'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -77,8 +75,7 @@ public class ExecutionTests :
                     .getModelMarkers({})
                     .some(_ => _.message.includes('Cannot query field'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await page.ClickAsync("[data-testid='execute']");
         var list = await page.WaitForSelectorAsync("[data-testid='run-errors-list']", 10);
@@ -87,11 +84,8 @@ public class ExecutionTests :
         await page.ClickAsync("[data-testid='run-errors-cancel']");
         await page.WaitForSelectorAsync(
             "[data-testid='run-errors-dialog']",
-            new()
-            {
-                State = WaitForSelectorState.Detached,
-                Timeout = 10_000
-            });
+            state: WaitForSelectorState.Detached,
+            timeout: 10_000);
         // A run leaves its status in the footer; a cancelled one never started.
         await Assert.That(await page.Locator("[data-testid='status-line']").CountAsync()).IsEqualTo(0);
         await Assert.That(await page.GetModelValueAsync("response")).DoesNotContain("nope");
@@ -105,8 +99,7 @@ public class ExecutionTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('Cannot query field'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(await page.Locator("[data-testid='run-errors-dialog']").CountAsync()).IsEqualTo(0);
         await Assert.That(ConsoleErrors()).IsEmpty();
@@ -143,7 +136,7 @@ public class ExecutionTests :
 
         await page.SetEditorValueAsync("{ id isTest image }");
         await page.ClickAsync("[data-testid='execute']");
-        await page.WaitForSelectorAsync("[data-testid='response-copy']", new() {Timeout = 30_000});
+        await page.WaitForSelectorAsync("[data-testid='response-copy']", timeout: 30_000);
 
         await Assert.That(await page.GetModelValueAsync("response")).Contains("abc123");
         await Assert.That(await page.EvaluateAsync<int>("() => window.responseContentEvents")).IsEqualTo(0);
@@ -167,8 +160,7 @@ public class ExecutionTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('Zdravo'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     [Test]
@@ -194,8 +186,7 @@ public class ExecutionTests :
                         return text.includes('Nice') && text.includes('longer than I thought');
                     })
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -224,8 +215,7 @@ public class ExecutionTests :
                     .getModelMarkers({owner: 'blazorql-variables'})
                     .some(_ => _.message.includes('$b is not declared'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await page.ClickAsync("[data-testid='execute']");
         await page.ClickAsync("[data-testid='operation-picker'] >> text=B");
@@ -233,8 +223,7 @@ public class ExecutionTests :
         // B declares it, so the pane has nothing left to say.
         await page.WaitForFunctionAsync(
             "() => monaco.editor.getModelMarkers({owner: 'blazorql-variables'}).length === 0",
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     /// <summary>
@@ -264,11 +253,8 @@ public class ExecutionTests :
 
         await page.WaitForSelectorAsync(
             "[data-testid='operation-picker']",
-            new()
-            {
-                State = WaitForSelectorState.Detached,
-                Timeout = 10_000
-            });
+            state: WaitForSelectorState.Detached,
+            timeout: 10_000);
 
         await page.WaitForFunctionAsync(
             """
@@ -277,8 +263,7 @@ public class ExecutionTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('isTest'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     /// <summary>
@@ -301,16 +286,14 @@ public class ExecutionTests :
         await page.ClickAsync("[data-testid='execute']");
         await page.WaitForFunctionAsync(
             "() => monaco.editor.getModels().some(_ => _.uri.path.includes('response') && _.getValue().includes('abc123'))",
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await page.ClickAsync("[data-testid='tab-add']");
         await page.SetEditorValueAsync("{ isTest }");
         await page.ClickAsync("[data-testid='execute']");
         await page.WaitForFunctionAsync(
             "() => monaco.editor.getModels().some(_ => _.uri.path.includes('response') && _.getValue().includes('isTest'))",
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         // Count every read and write made through the response editor from here on. On the editor
         // instance, which BlazorMonaco's interop functions call through: those functions
@@ -334,13 +317,11 @@ public class ExecutionTests :
         await tabs.Nth(0).ClickAsync();
         await page.WaitForFunctionAsync(
             "() => monaco.editor.getModels().some(_ => _.uri.path.includes('response') && _.getValue().includes('abc123'))",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
         await tabs.Nth(1).ClickAsync();
         await page.WaitForFunctionAsync(
             "() => monaco.editor.getModels().some(_ => _.uri.path.includes('response') && _.getValue().includes('isTest') && !_.getValue().includes('abc123'))",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await Assert.That(await page.EvaluateAsync<int>("() => window.responseEditorCalls")).IsEqualTo(0);
         await Assert.That(ConsoleErrors()).IsEmpty();
@@ -358,7 +339,7 @@ public class ExecutionTests :
 
         // A fresh tab, while the subscription is still streaming into the old one.
         await page.ClickAsync("[data-testid='tab-add']");
-        await page.WaitForSelectorAsync("[data-testid='status-line']", new() {State = WaitForSelectorState.Detached});
+        await page.WaitForSelectorAsync("[data-testid='status-line']", state: WaitForSelectorState.Detached);
 
         // Long enough for every event of the abandoned subscription to have come and gone.
         await page.WaitForTimeoutAsync(4000);

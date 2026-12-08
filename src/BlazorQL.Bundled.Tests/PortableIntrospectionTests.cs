@@ -54,14 +54,14 @@ public class PortableIntrospectionTests :
         };
 
         await page.GotoAsync(IdeUrl + "/");
-        await page.WaitForSelectorAsync("[data-testid='blazorql'][data-ready]", new() {Timeout = 90_000});
+        await page.WaitForSelectorAsync("[data-testid='blazorql'][data-ready]", timeout: 90_000);
 
         // First load: the draft query, rejected, then the portable retry.
         await Assert.That(string.Join(",", introspections)).IsEqualTo("True,False");
 
         introspections.Clear();
         await page.ReloadAsync();
-        await page.WaitForSelectorAsync("[data-testid='blazorql'][data-ready]", new() {Timeout = 90_000});
+        await page.WaitForSelectorAsync("[data-testid='blazorql'][data-ready]", timeout: 90_000);
 
         // Second load: straight to the portable query.
         await Assert.That(string.Join(",", introspections)).IsEqualTo("False");
@@ -69,6 +69,6 @@ public class PortableIntrospectionTests :
         await page.ClickAsync("[data-testid='sidebar-docs']");
         await page.WaitForSelectorAsync(
             "[data-testid='plugin-pane']:has-text('TestEnum')",
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 }

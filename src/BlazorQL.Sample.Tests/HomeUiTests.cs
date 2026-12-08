@@ -42,8 +42,7 @@ public class HomeUiTests :
         await page.ClickAsync("[data-testid='home-feed-toggle']");
         await page.WaitForFunctionAsync(
             "() => document.querySelector('[data-testid=home-feed-toggle]').textContent.trim() === 'Start'",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -57,7 +56,7 @@ public class HomeUiTests :
         await page.ClickAsync("[data-testid='blazorql-sidecar-toggle']");
         await page.WaitForSelectorAsync("[data-testid='blazorql-sidecar']", 10);
 
-        var row = page.Locator("[data-testid='blazorql-sidecar-entries'] li", new() {HasTextString = "Profile"});
+        var row = page.Locator("[data-testid='blazorql-sidecar-entries'] li", hasTextString: "Profile");
         await row.ClickAsync();
         await page.WaitForSelectorAsync("[data-testid='blazorql-sidecar-detail']", 10);
 
@@ -76,8 +75,7 @@ public class HomeUiTests :
                     .getModels()
                     .some(_ => _.getValue().includes('query Profile'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

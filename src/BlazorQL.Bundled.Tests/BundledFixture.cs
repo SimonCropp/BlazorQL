@@ -83,13 +83,10 @@ public abstract class BundledFixture
     public static async Task LaunchBrowser()
     {
         playwright = await Playwright.CreateAsync();
+        // Grayscale text rather than LCD subpixel antialiasing: the colour fringing is not
+        // stable between browser sessions, which is fatal to screenshot baselines.
         browser = await playwright.Chromium.LaunchAsync(
-            new()
-            {
-                // Grayscale text rather than LCD subpixel antialiasing: the colour fringing is not
-                // stable between browser sessions, which is fatal to screenshot baselines.
-                Args = ["--disable-lcd-text"]
-            });
+            args: ["--disable-lcd-text"]);
     }
 
     [Before(Test)]
@@ -181,8 +178,8 @@ public abstract class BundledFixture
     {
         var page = await NewPageAsync();
         await page.GotoAsync(IdeUrl + "/");
-        await page.WaitForSelectorAsync(".monaco-editor", new() {Timeout = 60_000});
-        await page.WaitForSelectorAsync("[data-testid='blazorql'][data-ready]", new() {Timeout = 90_000});
+        await page.WaitForSelectorAsync(".monaco-editor", timeout: 60_000);
+        await page.WaitForSelectorAsync("[data-testid='blazorql'][data-ready]", timeout: 90_000);
         return page;
     }
 

@@ -2218,7 +2218,7 @@ public partial class BlazorQLIde :
         if (inserted.Length > 0)
         {
             var (line, _) = new LineIndex(edited).LineColumn(prefix);
-            await operationEditor.RevealLineInCenterIfOutsideViewport(line, null);
+            await operationEditor.RevealLineInCenterIfOutsideViewport(line);
         }
 
         // Recorded now rather than when the editor's change debounce lands, so the tree redraws

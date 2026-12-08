@@ -10,8 +10,7 @@ public class PersistenceTests :
     static Task WaitForPersistedAsync(IPage page, string marker) =>
         page.WaitForFunctionAsync(
             $"() => (localStorage.getItem('blazorql:tabState') ?? '').includes('{marker}')",
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
     static Task WaitForOperationTextAsync(IPage page, string contains) =>
         page.WaitForFunctionAsync(
@@ -21,8 +20,7 @@ public class PersistenceTests :
                     .some(_ => _.uri.path.includes('operation') &&
                                _.getValue().includes('{contains}'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
     [Test]
     public async Task ExecutionAppearsInHistoryAndRestores()
@@ -39,8 +37,7 @@ public class PersistenceTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('abc123'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         // The pane was closed during the run; the item is there when it opens.
         await page.ClickAsync("[data-testid='sidebar-history']");
@@ -81,8 +78,7 @@ public class PersistenceTests :
                 }
             }
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await page.ReloadAsync();
         await page.GoToAppAsync(BaseUrl);
@@ -109,8 +105,7 @@ public class PersistenceTests :
             () => document.documentElement.dataset.theme === 'dark' &&
                   localStorage.getItem('blazorql:theme') === 'dark'
             """,
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await page.ReloadAsync();
         await page.GoToAppAsync(BaseUrl);
@@ -120,8 +115,7 @@ public class PersistenceTests :
             () => document.documentElement.dataset.theme === 'dark' &&
                   document.querySelector('.monaco-editor').classList.contains('vs-dark')
             """,
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

@@ -15,8 +15,7 @@ public class ToolbarTests :
                     .some(_ => _.uri.path.includes('operation') &&
                                _.getValue().includes('{contains}'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
     static Task WaitForResponseTextAsync(IPage page, string contains) =>
         page.WaitForFunctionAsync(
@@ -26,8 +25,7 @@ public class ToolbarTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('{contains}'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
     [Test]
     public async Task PrettifyFormatsTheOperation()
@@ -51,8 +49,7 @@ public class ToolbarTests :
                         return text.includes('  id') && text.includes('  isTest') && text.split('\n').length >= 4;
                     })
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
 
@@ -77,8 +74,7 @@ public class ToolbarTests :
                         return text.includes('query A') && text.includes('id') && !text.includes('fragment');
                     })
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
 
@@ -128,8 +124,7 @@ public class ToolbarTests :
 
         await page.WaitForFunctionAsync(
             "async () => (await navigator.clipboard.readText()).includes('#q=')",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
         var shareUrl = await page.EvaluateAsync<string>("() => navigator.clipboard.readText()");
         await Assert.That(await page.EvaluateAsync<string>("() => location.hash")).IsEmpty();
 
@@ -187,8 +182,7 @@ public class ToolbarTests :
         // The re-fetch spins the sidebar icon and completes without console noise.
         await page.WaitForFunctionAsync(
             "() => !document.querySelector('[data-testid=refetch]').disabled",
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
@@ -235,8 +229,7 @@ public class ToolbarTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().includes('abc123'))
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

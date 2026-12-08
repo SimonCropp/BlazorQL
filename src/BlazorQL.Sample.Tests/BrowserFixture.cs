@@ -79,13 +79,9 @@ public abstract class BrowserFixture
     public static async Task LaunchBrowser()
     {
         playwright = await Playwright.CreateAsync();
-        browser = await playwright.Chromium.LaunchAsync(
-            new()
-            {
-                // Grayscale text rather than LCD subpixel antialiasing: the colour fringing is not
-                // stable between browser sessions, which is fatal to screenshot baselines.
-                Args = ["--disable-lcd-text"]
-            });
+        // Grayscale text rather than LCD subpixel antialiasing: the colour fringing is not
+        // stable between browser sessions, which is fatal to screenshot baselines.
+        browser = await playwright.Chromium.LaunchAsync(args: ["--disable-lcd-text"]);
     }
 
     [Before(Test)]

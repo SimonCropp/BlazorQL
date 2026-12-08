@@ -108,8 +108,7 @@ public class UiScreenshotTests :
         // The tree follows the editor by its change debounce; until then it shows the Demo query.
         await page.WaitForFunctionAsync(
             "() => document.querySelector(\"[data-testid='builder-operation-name']\")?.value === 'Example'",
-            null,
-            new() {Timeout = 10_000});
+            timeout: 10_000);
 
         await Verify(page)
             .PageScreenshotOptions(new(), screenshotOnly: true);
@@ -242,8 +241,7 @@ public class UiScreenshotTests :
                     .some(_ => _.uri.path.includes('response') &&
                                _.getValue().length > 2)
             """,
-            null,
-            new() {Timeout = 30_000});
+            timeout: 30_000);
     }
 
     // The elapsed milliseconds differ run to run; pin them so the capture is of the layout.
