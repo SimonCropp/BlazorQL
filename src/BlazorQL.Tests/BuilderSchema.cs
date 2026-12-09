@@ -99,7 +99,7 @@ public static class BuilderSchema
             .ExecuteAsync(new()
             {
                 Schema = source,
-                Query = BlazorQLIde.IntrospectionQuery(draftAdditions: false)
+                Query = BlazorQLIde.IntrospectionQuery(IntrospectionSupport.None)
             })
             .GetAwaiter()
             .GetResult();
