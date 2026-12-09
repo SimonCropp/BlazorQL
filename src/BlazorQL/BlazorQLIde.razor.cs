@@ -1,4 +1,3 @@
-using BlazorMonaco.Languages;
 using Global = BlazorMonaco.Editor.Global;
 
 namespace BlazorQL;

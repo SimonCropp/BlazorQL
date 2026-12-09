@@ -10,6 +10,7 @@ global using System.Text.Json.Serialization;
 global using System.Text.RegularExpressions;
 global using BlazorMonaco;
 global using BlazorMonaco.Editor;
+global using BlazorMonaco.Languages;
 global using Microsoft.AspNetCore.Components;
 global using Microsoft.JSInterop;
 global using BlazorQL;
