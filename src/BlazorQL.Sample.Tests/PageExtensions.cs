@@ -17,7 +17,9 @@ static class PageExtensions
     /// </summary>
     public static async Task GoToAppAsync(this IPage page, string baseUrl)
     {
-        await page.GotoAsync($"{baseUrl}/explorer");
+        await page.GotoAsync(
+            $"{baseUrl}/explorer",
+            waitUntil: WaitUntilState.Commit);
         await page.WaitForIdeReadyAsync();
     }
 
@@ -34,7 +36,9 @@ static class PageExtensions
     /// </summary>
     public static async Task GoToHomeAsync(this IPage page, string baseUrl)
     {
-        await page.GotoAsync($"{baseUrl}/");
+        await page.GotoAsync(
+            $"{baseUrl}/",
+            waitUntil: WaitUntilState.Commit);
         await page.WaitForSelectorAsync("[data-testid='home-name']", 90);
     }
 
