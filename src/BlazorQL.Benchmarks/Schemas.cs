@@ -18,7 +18,7 @@ static class Schemas
                 new()
                 {
                     Schema = schema,
-                    Query = BlazorQLIde.IntrospectionQuery(draftAdditions: false)
+                    Query = BlazorQLIde.IntrospectionQuery(IntrospectionSupport.None)
                 })
             .GetAwaiter()
             .GetResult();

@@ -1031,34 +1031,23 @@ public partial class BlazorQLIde :
             // An endpoint behind an Authorization header has no schema without it, so
             // introspection goes out with whatever the headers editor holds, as GraphiQL does.
             var (headers, _) = await CurrentHeaders();
-            var portableKey = PortableIntrospectionKey();
-            JsonElement? payload = null;
-            SchemaIndex? schema = null;
+            // A server missing one draft addition rejects the whole document, leaving an error in
+            // its logs, so ask first which it has and then only for those.
+            var support = await ProbeSupport(headers, cancelSource.Token);
+            var payload = await Introspect(IntrospectionQuery(support), headers, cancelSource.Token);
+            var schema = payload is null ? null : SchemaIndex.Parse(payload.Value);
 
-            // An endpoint already known to reject the draft additions goes straight to the
-            // portable query, so every load does not leave a failed request in the server's logs.
-            if (!PortableRemembered(portableKey))
+            if (schema is null &&
+                support != IntrospectionSupport.None)
             {
-                payload = await Introspect(draftAdditions: true, headers, cancelSource.Token);
-                schema = payload is null ? null : SchemaIndex.Parse(payload.Value);
-            }
-
-            if (schema is null)
-            {
-                // Everything the draft additions ask for is optional, and a server that has not
-                // implemented them rejects the whole document rather than omitting the fields. So
-                // one retry without them, which is the query every server can answer.
-                var portable = await Introspect(draftAdditions: false, headers, cancelSource.Token);
+                // A server can list more than it serves - a gateway validating against another
+                // schema, say - so one retry with the query every server can answer.
+                var portable = await Introspect(IntrospectionQuery(IntrospectionSupport.None), headers, cancelSource.Token);
+                // A retry with nothing to say keeps the first attempt's errors for the response pane.
                 if (portable is not null)
                 {
                     payload = portable;
                     schema = SchemaIndex.Parse(portable.Value);
-                    if (schema is not null &&
-                        portableKey is not null &&
-                        !PortableRemembered(portableKey))
-                    {
-                        storage?.Set(portableKey, DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-                    }
                 }
             }
 
@@ -1099,48 +1088,27 @@ public partial class BlazorQLIde :
     }
 
     /// <summary>
-    /// How long an endpoint that rejected the draft additions is asked only the portable query.
-    /// Finite, so a server that later enables them is noticed without clearing storage.
+    /// The draft additions the server lists, or none when the probe fails: a firewall or allow-list
+    /// may refuse an operation it does not recognise, and that is no reason to load no schema.
     /// </summary>
-    internal static readonly TimeSpan PortableIntrospectionLifetime = TimeSpan.FromDays(7);
-
-    /// <summary>
-    /// The storage key remembering that this endpoint rejected the draft additions, or null when
-    /// the transport is not HTTP and so has no url to remember it by.
-    /// </summary>
-    string? PortableIntrospectionKey()
+    async Task<IntrospectionSupport> ProbeSupport(IReadOnlyDictionary<string, string> headers, Cancel cancel)
     {
-        var request = new GraphQLRequest(IntrospectionQuery(draftAdditions: true));
-        if (Transport(Fetcher, request) is HttpFetcher http)
+        try
         {
-            return $"portableIntrospection:{http.Url}";
+            return IntrospectionSupport.Parse(await Introspect(IntrospectionSupport.ProbeQuery, headers, cancel));
         }
-
-        return null;
-    }
-
-    bool PortableRemembered(string? key)
-    {
-        if (key is null ||
-            storage?.Get(key) is not { } stored ||
-            !DateTimeOffset.TryParse(stored, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var since))
+        // The load's own token, not the exception type: an HttpClient timeout is a
+        // TaskCanceledException too, and that is a failed probe, not a cancelled load.
+        catch (Exception) when (!cancel.IsCancellationRequested)
         {
-            return false;
+            return IntrospectionSupport.None;
         }
-
-        if (DateTimeOffset.UtcNow - since < PortableIntrospectionLifetime)
-        {
-            return true;
-        }
-
-        storage.Remove(key);
-        return false;
     }
 
     /// <summary>The first document the fetcher yields for an introspection request, or null.</summary>
-    async Task<JsonElement?> Introspect(bool draftAdditions, IReadOnlyDictionary<string, string> headers, Cancel cancel)
+    async Task<JsonElement?> Introspect(string query, IReadOnlyDictionary<string, string> headers, Cancel cancel)
     {
-        await foreach (var payload in Fetcher.FetchAsync(new(IntrospectionQuery(draftAdditions)), headers, cancel))
+        await foreach (var payload in Fetcher.FetchAsync(new(query), headers, cancel))
         {
             return payload;
         }
@@ -1149,7 +1117,7 @@ public partial class BlazorQLIde :
     }
 
     /// <summary>
-    /// What reaches the response pane when neither attempt produced a schema. The server's own
+    /// What reaches the response pane when introspection produced no schema. The server's own
     /// errors say far more than anything invented here, so they are what gets shown - the
     /// alternative is a generic sentence and a trip to the server logs.
     /// </summary>
@@ -2483,8 +2451,8 @@ public partial class BlazorQLIde :
     /// The standard introspection query, as graphql-js emits it: descriptions, deprecated members,
     /// and nine levels of type nesting.
     /// </summary>
-    /// <param name="draftAdditions">
-    /// Whether to ask for the four members later spec drafts added - <c>__Schema.description</c>,
+    /// <param name="support">
+    /// Which of the four members later spec drafts added to ask for - <c>__Schema.description</c>,
     /// <c>__Type.specifiedByURL</c>, <c>__Directive.isRepeatable</c>, and deprecation on input
     /// values, which is the isDeprecated/deprecationReason pair plus the <c>includeDeprecated</c>
     /// arguments that reach them.
@@ -2493,18 +2461,22 @@ public partial class BlazorQLIde :
     /// graphql-js leaves every one of these off by default, because a server is free not to
     /// implement them and one that has not rejects the entire document rather than omitting a
     /// field - GraphQL.NET, for one, gates them behind schema features that default to off. They
-    /// are worth asking for, because they are what the doc explorer shows; they are not worth
-    /// failing over, hence the retry in <see cref="LoadSchema"/>.
+    /// are worth asking for, because they are what the doc explorer shows, so
+    /// <see cref="LoadSchema"/> probes for them first.
     /// </remarks>
-    internal static string IntrospectionQuery(bool draftAdditions)
+    internal static string IntrospectionQuery(IntrospectionSupport support)
     {
-        var schemaDescription = draftAdditions ? "description" : "";
-        var specifiedBy = draftAdditions ? "specifiedByURL" : "";
-        var isRepeatable = draftAdditions ? "isRepeatable" : "";
+        var schemaDescription = support.SchemaDescription ? "description" : "";
+        var specifiedBy = support.SpecifiedByUrl ? "specifiedByURL" : "";
+        var isRepeatable = support.RepeatableDirectives ? "isRepeatable" : "";
         // fields() and enumValues() have carried this argument since long before the drafts; only
         // args() and inputFields() are part of the input-value deprecation addition.
-        var deprecatedInputs = draftAdditions ? "(includeDeprecated: true)" : "";
-        var inputDeprecation = draftAdditions ? "isDeprecated deprecationReason" : "";
+        var deprecatedInputs = support.InputValueDeprecation ? "(includeDeprecated: true)" : "";
+        var inputDeprecation = support.InputValueDeprecation ? "isDeprecated deprecationReason" : "";
+        // A list of its own: a server can deprecate field arguments without directive ones.
+        var deprecatedDirectiveArgs = support is {InputValueDeprecation: true, DirectiveArgumentDeprecation: true}
+            ? "(includeDeprecated: true)"
+            : "";
 
         return $$"""
             query IntrospectionQuery {
@@ -2519,7 +2491,7 @@ public partial class BlazorQLIde :
                   description
                   {{isRepeatable}}
                   locations
-                  args{{deprecatedInputs}} { ...InputValue }
+                  args{{deprecatedDirectiveArgs}} { ...InputValue }
                 }
               }
             }

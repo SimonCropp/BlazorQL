@@ -260,7 +260,7 @@ public class ValidatorParityTests
         var result = await new DocumentExecuter().ExecuteAsync(new()
         {
             Schema = schema,
-            Query = BlazorQLIde.IntrospectionQuery(draftAdditions: false)
+            Query = BlazorQLIde.IntrospectionQuery(IntrospectionSupport.None)
         });
 
         await Assert.That(result.Errors?.Count ?? 0).IsEqualTo(0);
