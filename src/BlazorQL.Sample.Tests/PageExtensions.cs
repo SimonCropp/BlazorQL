@@ -2,6 +2,13 @@
 static class PageExtensions
 {
     /// <summary>
+    /// How long a navigation may wait for the static host's first response. Playwright's 30s
+    /// default is too short on a busy CI runner (run 137 timed out before the response commit),
+    /// so match the 90s the helpers already allow for the page to become ready.
+    /// </summary>
+    const float NavigationTimeout = 90_000;
+
+    /// <summary>
     /// Waits for <paramref name="selector"/> to appear, timing out after <paramref name="seconds"/>
     /// seconds — a terser overload of Playwright's millisecond options-object form.
     /// </summary>
@@ -19,7 +26,8 @@ static class PageExtensions
     {
         await page.GotoAsync(
             $"{baseUrl}/explorer",
-            waitUntil: WaitUntilState.Commit);
+            waitUntil: WaitUntilState.Commit,
+            timeout: NavigationTimeout);
         await page.WaitForIdeReadyAsync();
     }
 
@@ -38,7 +46,8 @@ static class PageExtensions
     {
         await page.GotoAsync(
             $"{baseUrl}/",
-            waitUntil: WaitUntilState.Commit);
+            waitUntil: WaitUntilState.Commit,
+            timeout: NavigationTimeout);
         await page.WaitForSelectorAsync("[data-testid='home-name']", 90);
     }
 
