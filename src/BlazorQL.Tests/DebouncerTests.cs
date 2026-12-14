@@ -32,7 +32,8 @@ public class DebouncerTests
     public async Task DisposeCancelsAPendingAction()
     {
         var ran = false;
-        var debouncer = new Debouncer(20);
+        // A window wide enough that a busy CI runner cannot let it lapse between Run and Dispose.
+        var debouncer = new Debouncer(200);
         debouncer.Run(() =>
         {
             ran = true;
@@ -40,7 +41,7 @@ public class DebouncerTests
         });
         debouncer.Dispose();
 
-        await Task.Delay(200);
+        await Task.Delay(600);
 
         await Assert.That(ran).IsFalse();
     }
@@ -89,7 +90,8 @@ public class DebouncerTests
     public async Task CancelDropsAPendingAction()
     {
         var ran = false;
-        using var debouncer = new Debouncer(20);
+        // A window wide enough that a busy CI runner cannot let it lapse between Run and Cancel.
+        using var debouncer = new Debouncer(200);
 
         debouncer.Run(() =>
         {
@@ -97,7 +99,7 @@ public class DebouncerTests
             return Task.CompletedTask;
         });
         debouncer.Cancel();
-        await Task.Delay(200);
+        await Task.Delay(600);
 
         await Assert.That(ran).IsFalse();
     }
