@@ -74,7 +74,11 @@ origin for subscriptions, which that directive also governs.
 runtime, and those are same-origin files like every other script on the page.
 
 Nothing else is needed. The debug sidecar adds its stylesheet as a `<link>` to a same-origin file
-rather than an inline `<style>`, so `style-src 'self'` already covers it.
+rather than an inline `<style>`, so `style-src 'self'` already covers it. BlazorBoot, which starts
+the app, needs nothing of its own either: `boot.js`, `boot.css`, `blazor-boot-version.js` and its
+library module are same-origin files, it downloads the framework with `fetch` from the app's own
+origin (`connect-src 'self'`), and it writes the loading screen's percentage through the element's
+`style` object, which no directive governs.
 
 
 ## Writing the header elsewhere
@@ -116,12 +120,14 @@ loader injects at runtime cannot carry one.
 ## The BlazorQL package
 
 The RCL leaves `index.html` to the consuming app. Load the boot script from the package's static
-assets rather than inlining the call, and the app's page needs no nonce either — which is what lets
-a statically hosted WebAssembly app, where there is no server to mint one per request, run under
-this policy at all:
+assets rather than inlining the call to `BlazorBoot.start`, and the app's page needs no nonce
+either — which is what lets a statically hosted WebAssembly app, where there is no server to mint
+one per request, run under this policy at all:
 
 ```html
 <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+<script src="blazor-boot-version.js"></script>
+<script src="_content/BlazorBoot/boot.js"></script>
 <script src="_content/BlazorQL/blazorql-boot.js"></script>
 ```
 

@@ -80,7 +80,7 @@ app.MapBlazorQL();
 
 ## Attribution
 
-The editors are [monaco-editor](https://github.com/microsoft/monaco-editor) (Microsoft, MIT) via the [BlazorMonaco](https://github.com/serdarciplak/BlazorMonaco) package (MIT). Parsing is [GraphQL-Parser](https://github.com/graphql-dotnet/parser) (MIT), with the validation rules implemented over it here; markdown rendering is [Markdig](https://github.com/xoofx/markdig) (BSD-2-Clause). The sample's schema is a C# port of GraphiQL's own test schema (GraphQL Contributors, MIT).
+The editors are [monaco-editor](https://github.com/microsoft/monaco-editor) (Microsoft, MIT) via the [BlazorMonaco](https://github.com/serdarciplak/BlazorMonaco) package (MIT). Parsing is [GraphQL-Parser](https://github.com/graphql-dotnet/parser) (MIT), with the validation rules implemented over it here; markdown rendering is [Markdig](https://github.com/xoofx/markdig) (BSD-2-Clause). The app starts through [BlazorBoot](https://github.com/SimonCropp/BlazorBoot) (MIT). The sample's schema is a C# port of GraphiQL's own test schema (GraphQL Contributors, MIT).
 
 [GraphQL.NET](https://github.com/graphql-dotnet/graphql-dotnet) (MIT) is used in three places, none of them the shipped packages. It executes the schema the sample runs in the browser, so it is distributed with the sample on GitHub Pages; it serves the schema the bundled package's browser tests talk to; and it is the reference the validation rules here are measured against, one rule at a time, by `ValidatorParityTests` - that test runs every document through both validators over one schema and fails when they disagree, and its `knownGaps` list names the rules BlazorQL does not implement, each with the path to its upstream file.
 

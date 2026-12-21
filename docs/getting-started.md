@@ -9,32 +9,47 @@ The component runs under WebAssembly only. It reads its stored state (tabs, hist
 
 ```
 dotnet add package BlazorQL
+dotnet add package BlazorBoot
 ```
+
+BlazorQL starts the app through [BlazorBoot](https://github.com/SimonCropp/BlazorBoot) and depends on it, so BlazorBoot's scripts and stylesheet reach the app through BlazorQL alone. The second package reference is for BlazorBoot's build target, which runs only in a project that references BlazorBoot directly: it writes `blazor-boot-version.js`, the version the loading screen shows, and the file sizes behind its download percentage. Without it the app still starts, but `blazor-boot-version.js` is a 404 and the loading screen shows neither.
 
 
 ## Wire up index.html
 
-The editors are Monaco, delivered by the BlazorMonaco package the component depends on. The host page links the stylesheets and loads Monaco before Blazor starts (the editor components need `window.monaco` the moment they first render):
+The editors are Monaco, delivered by the BlazorMonaco package the component depends on. The host page links the stylesheets, puts BlazorBoot's loading screen inside the app's root element (the app replaces it once it renders), and loads Monaco before Blazor starts (the editor components need `window.monaco` the moment they first render):
 
 ```html
 <head>
     ...
+    <link rel="stylesheet" href="_content/BlazorBoot/boot.css" />
     <link rel="stylesheet" href="_content/BlazorQL/blazorql.css" />
     <link rel="stylesheet" href="_content/BlazorMonaco/lib/monaco-editor/min/vs/editor/editor.main.css" />
 </head>
 <body>
+    <div id="app">
+        <div class="blazor-boot">
+            <div class="blazor-boot-spinner"></div>
+            <p class="blazor-boot-message">Loading…</p>
+            <p class="blazor-boot-progress"></p>
+            <p class="blazor-boot-version"></p>
+            <p class="blazor-boot-error" hidden></p>
+        </div>
+    </div>
     ...
     <script src="_content/BlazorMonaco/jsInterop.js"></script>
     <script src="_content/BlazorMonaco/lib/monaco-editor/min/vs/loader.js"></script>
     <script src="_content/BlazorMonaco/lib/monaco-editor/min/vs/editor/editor.main.js"></script>
     <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="blazor-boot-version.js"></script>
+    <script src="_content/BlazorBoot/boot.js"></script>
     <script src="_content/BlazorQL/blazorql-boot.js"></script>
 </body>
 ```
 
-`blazorql-boot.js` is shipped in the package: `autostart="false"` plus its `require` call removes the race between the AMD loader publishing Monaco and Blazor rendering the first editor. It is a file rather than an inline script so the page runs under `script-src 'self'` — inline it instead and the app needs `'unsafe-inline'` or a nonce. See the sample's `wwwroot/index.html` for the full page.
+`blazorql-boot.js` is shipped in the package: `autostart="false"` plus its `require` call removes the race between the AMD loader publishing Monaco and Blazor rendering the first editor, and once Monaco is in, it calls `BlazorBoot.start` (or, on a page that does not load `boot.js`, Blazor's own start). It is a file rather than an inline script so the page runs under `script-src 'self'` — inline it instead and the app needs `'unsafe-inline'` or a nonce. See the sample's `wwwroot/index.html` for the full page.
 
-It also keeps a failed start from looking like a slow one. If the page has a loading element at `#app .loading`, a boot failure — or a browser with WebAssembly turned off, as Lockdown Mode does on an iPhone — replaces its text with the reason, instead of leaving it up with the error only in the console. Set `window.blazorqlVersion` in a script before it and the version is shown under the loading text too.
+BlazorBoot keeps a failed start from looking like a slow one. It retries a framework download that fails, and its loading screen shows the build's version, the percentage downloaded, and, when the app cannot start — a download that keeps failing, or a browser with WebAssembly turned off, as Lockdown Mode does on an iPhone — the reason, instead of leaving the spinner up with the error only in the console. Each part of the loading screen is optional: leave out `blazor-boot-progress`, say, for no percentage. `blazorql.css` colours it in the IDE's palette; a page that sets BlazorBoot's `--blazor-boot-*` custom properties itself overrides that (see BlazorBoot's readme, Theming).
 
 If the app sends a `Content-Security-Policy` header, it needs widening before any of this runs — a `'self'` policy blocks the .NET runtime, Monaco's icon font and its language workers. See [Content Security Policy](csp.md).
 

@@ -19,6 +19,12 @@
     <SupportedPlatform Include="browser" />
     <InternalsVisibleTo Include="BlazorQL.Tests" />
     <InternalsVisibleTo Include="BlazorQL.Benchmarks" />
+    <!--
+      blazorql-boot.js starts the app through BlazorBoot, so its boot.js, boot.css and library
+      module reach every app that uses BlazorQL, under _content/BlazorBoot/. Its build target (the
+      version script and the file sizes) runs only in an app that references BlazorBoot itself.
+    -->
+    <PackageReference Include="BlazorBoot" />
     <PackageReference Include="BlazorMonaco" />
     <PackageReference Include="GraphQL-Parser" />
     <PackageReference Include="Markdig" />

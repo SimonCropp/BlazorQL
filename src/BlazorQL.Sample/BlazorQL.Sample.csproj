@@ -18,6 +18,12 @@
     <PublishCompressionFormats>brotli</PublishCompressionFormats>
   </PropertyGroup>
   <ItemGroup>
+    <!--
+      Direct, not only through BlazorQL: BlazorBoot's build target, which writes
+      blazor-boot-version.js and the file sizes for the loading screen's percentage, runs only in a
+      project that references the package itself (1.0.2 ships it in build/, not buildTransitive/).
+    -->
+    <PackageReference Include="BlazorBoot" />
     <PackageReference Include="GraphQL" />
     <PackageReference Include="GraphQL.SystemTextJson" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
@@ -44,5 +50,4 @@
     <TrimmableAssembly Include="Markdig" />
   </ItemGroup>
   <Import Project="../MonacoAssets.targets" />
-  <Import Project="../VersionScript.targets" />
 </Project>

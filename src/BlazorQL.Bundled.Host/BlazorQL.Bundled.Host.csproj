@@ -32,6 +32,12 @@
       the RCL alone the boot script is missing and the page never starts.
     -->
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <!--
+      Direct, not only through BlazorQL: BlazorBoot's build target, which writes
+      blazor-boot-version.js and the file sizes for the loading screen's percentage, runs only in a
+      project that references the package itself (1.0.2 ships it in build/, not buildTransitive/).
+    -->
+    <PackageReference Include="BlazorBoot" />
     <ProjectReference Include="..\BlazorQL\BlazorQL.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -48,5 +54,4 @@
     <TrimmableAssembly Include="Markdig" />
   </ItemGroup>
   <Import Project="../MonacoAssets.targets" />
-  <Import Project="../VersionScript.targets" />
 </Project>

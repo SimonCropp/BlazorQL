@@ -1483,40 +1483,13 @@ html[data-theme='dark'] .blazorql {
 
 /* ---- Loading screen ---- */
 
-/* What blazorql-boot.js writes into the host page's #app .loading: a spinner, the build's version
-   under the loading text, and, if the app cannot start, why. Outside .blazorql because the component has not
-   rendered yet, so the palette's custom properties do not exist. */
-.blazorql-loading-spinner {
-    width: 50px;
-    height: 50px;
-    margin-bottom: 1rem;
-    box-sizing: border-box;
-    border: 4px solid light-dark(#d8dbe0, #2c3039);
-    border-top-color: light-dark(#6c69ce, #908aff);
-    border-radius: 50%;
-    animation: blazorql-spin 1s linear infinite;
-}
-
-.loading-message {
-    margin: 0;
-}
-
-.loading-version {
-    margin: 0.25rem 0 0;
-    font-size: 0.8rem;
-    opacity: 0.8;
-}
-
-.loading-error {
-    max-width: min(40rem, calc(100vw - 2rem));
-    margin: 0.75rem 0 0;
-    color: CanvasText;
-    font: 0.85rem ui-monospace, SFMono-Regular, Consolas, monospace;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    user-select: text;
-}
-
-.loading.failed .spinner {
-    display: none;
+/* BlazorBoot's loading screen (_content/BlazorBoot/boot.css, the host page's .blazor-boot), in the
+   IDE's palette. On the root rather than inside .blazorql because the component has not rendered yet,
+   so the palette's custom properties do not exist; and under :where, so a page that sets its own,
+   on :root or on .blazor-boot, wins whatever order the stylesheets load in. */
+:where(:root) {
+    --blazor-boot-accent: light-dark(#6c69ce, #908aff);
+    --blazor-boot-track: light-dark(#d8dbe0, #2c3039);
+    --blazor-boot-muted: light-dark(#6a707b, #8a919d);
+    --blazor-boot-text: CanvasText;
 }
