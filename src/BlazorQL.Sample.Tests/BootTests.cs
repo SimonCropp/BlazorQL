@@ -48,6 +48,45 @@ public class BootTests :
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
+
+    /// <summary>
+    /// A start that fails links to a new issue on the repository the page names on the boot script's
+    /// tag, and the issue does not say where the app is hosted.
+    /// </summary>
+    [Test]
+    public async Task AFailedStartLinksToAnIssue()
+    {
+        var page = await NewPageAsync();
+        await page.RouteAsync("**/_framework/blazor.webassembly*.js", _ => _.AbortAsync());
+        await page.GotoAsync($"{BaseUrl}/");
+
+        var link = await page.WaitForSelectorAsync(".blazor-boot-report", 30);
+        var address = await link!.GetAttributeAsync("href");
+        await Assert.That(address).StartsWith("https://github.com/SimonCropp/BlazorQL/issues/new?title=BlazorQL+could+not+start");
+        await Assert.That(address).DoesNotContain(new Uri(BaseUrl).Host);
+    }
+
+    /// <summary>
+    /// The boot script ships in the package, so a page that names no repository, a consuming app's
+    /// say, gets no link: its failures must not land on BlazorQL's issues.
+    /// </summary>
+    [Test]
+    public async Task AFailedStartHasNoLinkWithoutARepository()
+    {
+        var page = await NewPageAsync();
+        await page.AddInitScriptAsync(
+            """
+            new MutationObserver(() =>
+                document.querySelector('script[data-github-repo]')?.removeAttribute('data-github-repo'))
+                .observe(document, { childList: true, subtree: true });
+            """);
+        await page.RouteAsync("**/_framework/blazor.webassembly*.js", _ => _.AbortAsync());
+        await page.GotoAsync($"{BaseUrl}/");
+
+        await page.WaitForSelectorAsync(".blazor-boot-failed", 30);
+        await Assert.That(await page.Locator("script[data-github-repo]").CountAsync()).IsEqualTo(0);
+        await Assert.That(await page.Locator(".blazor-boot-report").CountAsync()).IsEqualTo(0);
+    }
 }
 /// <summary>
 /// The same smoke with the app mounted under a sub-path — how GitHub Pages hosts it. Every asset
