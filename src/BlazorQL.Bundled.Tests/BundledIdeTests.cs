@@ -27,6 +27,23 @@ public class BundledIdeTests :
     }
 
     /// <summary>
+    /// A start that fails links to a new issue on BlazorQL's own repository, since the whole page is
+    /// BlazorQL's. The server it is mounted in is not, so the issue does not name it.
+    /// </summary>
+    [Test]
+    public async Task AFailedStartLinksToAnIssue()
+    {
+        var page = await NewPageAsync();
+        await page.RouteAsync("**/_framework/blazor.webassembly*.js", _ => _.AbortAsync());
+        await page.GotoAsync(IdeUrl + "/");
+
+        var link = await page.WaitForSelectorAsync(".blazor-boot-report", timeout: 30_000);
+        var address = await link!.GetAttributeAsync("href");
+        await Assert.That(address).StartsWith("https://github.com/SimonCropp/BlazorQL/issues/new?title=BlazorQL+could+not+start");
+        await Assert.That(address).DoesNotContain(new Uri(BaseUrl).Host);
+    }
+
+    /// <summary>
     /// Browser to http to the host app's own schema and back — the loop the WebAssembly sample
     /// cannot exercise, because its schema runs in the browser.
     /// </summary>

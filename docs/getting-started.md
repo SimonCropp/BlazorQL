@@ -51,6 +51,14 @@ The editors are Monaco, delivered by the BlazorMonaco package the component depe
 
 BlazorBoot keeps a failed start from looking like a slow one. It retries a framework download that fails, and its loading screen shows the build's version, the percentage downloaded, and, when the app cannot start — a download that keeps failing, or a browser with WebAssembly turned off, as Lockdown Mode does on an iPhone — the reason, instead of leaving the spinner up with the error only in the console. Each part of the loading screen is optional: leave out `blazor-boot-progress`, say, for no percentage. `blazorql.css` colours it in the IDE's palette; a page that sets BlazorBoot's `--blazor-boot-*` custom properties itself overrides that (see BlazorBoot's readme, Theming).
 
+The loading screen can also link to report a failed start. Name the app's own GitHub repository on the boot script's tag, and the link opens a new issue there, filled in with the error, the app's version and the browser, but not the site's address:
+
+```html
+<script src="_content/BlazorQL/blazorql-boot.js" data-github-repo="owner/name"></script>
+```
+
+Without the attribute there is no link. Nothing is sent to GitHub until the reader follows it, and nothing is filed until they submit the issue.
+
 If the app sends a `Content-Security-Policy` header, it needs widening before any of this runs — a `'self'` policy blocks the .NET runtime, Monaco's icon font and its language workers. See [Content Security Policy](csp.md).
 
 
