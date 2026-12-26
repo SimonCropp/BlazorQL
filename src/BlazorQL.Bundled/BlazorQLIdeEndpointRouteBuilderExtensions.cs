@@ -46,6 +46,7 @@ public static class BlazorQLIdeEndpointRouteBuilderExtensions
 
         var options = new BlazorQLIdeOptions();
         configure?.Invoke(options);
+        GitHubRepoValidator.Validate(options.GitHubRepo);
 
         var prefix = pattern.TrimEnd('/');
         if (prefix.Length > 0 &&

@@ -63,6 +63,23 @@ public sealed class BlazorQLIdeOptions
     public string DocumentTitle { get; set; } = "GraphQL IDE";
 
     /// <summary>
+    /// The GitHub repository to report a failed start to, as <c>owner/name</c> or a url for GitHub
+    /// Enterprise. The loading screen then links to a new issue there, filled in with the error and
+    /// its stack trace, when the IDE cannot start. Null, the default, shows the error with no link, and
+    /// so does a browser with WebAssembly turned off, which nothing in the app can put right.
+    /// </summary>
+    /// <remarks>
+    /// Mounting the IDE throws an <see cref="ArgumentException"/> for anything else: a url needs its
+    /// scheme, and cannot have credentials in it.
+    /// <para>
+    /// The app's own repository rather than BlazorQL's: a start that fails is usually down to how the
+    /// page is hosted. The stack trace names the address the page was served from, so for an app on a
+    /// private network this should be a private repository.
+    /// </para>
+    /// </remarks>
+    public string? GitHubRepo { get; set; }
+
+    /// <summary>
     /// Overrides the base path baked into the page, and the one the bare mount redirects to. Only
     /// needed behind a reverse proxy that strips a prefix without sending X-Forwarded-Prefix; prefer
     /// UseForwardedHeaders where you can.

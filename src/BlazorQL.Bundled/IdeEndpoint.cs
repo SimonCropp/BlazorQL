@@ -304,6 +304,9 @@ sealed class IdeEndpoint(BlazorQLIdeOptions options, string prefix, string appli
         return appBase + url;
     }
 
+    /// <summary>The start of the tag for the script that starts the app, as index.html has it.</summary>
+    const string bootScript = "<script src=\"_content/BlazorQL/blazorql-boot.js\"";
+
     RenderedIndex Render(string baseHref, string appBase, string storageNamespace)
     {
         var config = new ClientConfig(
@@ -334,6 +337,16 @@ sealed class IdeEndpoint(BlazorQLIdeOptions options, string prefix, string appli
                 "<title>GraphQL IDE</title>",
                 $"<title>{HtmlEncoder.Default.Encode(options.DocumentTitle)}</title>",
                 StringComparison.Ordinal);
+
+        // An attribute on the script that starts the app, which reads it off its own tag, so a page
+        // written by hand turns it on the same way.
+        if (!string.IsNullOrWhiteSpace(options.GitHubRepo))
+        {
+            html = html.Replace(
+                bootScript,
+                $"{bootScript} data-github-repo=\"{HtmlEncoder.Default.Encode(options.GitHubRepo)}\"",
+                StringComparison.Ordinal);
+        }
 
         // A nonce is only ever the consumer's, and it is per request, while this render is cached
         // per base path - so a mount that has one leaves the slot rather than the value. Nothing in

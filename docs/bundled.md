@@ -52,6 +52,7 @@ Everything is configured through `MapBlazorQL`:
 | `StorageNamespace` | the app and mount | Namespaces the local-storage keys — `blazorql/Orders/blazorql` for an app named `Orders` at the default mount. localStorage is per origin rather than per path, so this is what keeps two IDEs a host has served from sharing tabs. The app is `IHostEnvironment.ApplicationName`; name one here to keep storage across an assembly rename. See [Storage](storage.md). |
 | `DefaultTheme` / `ForcedTheme` | System / null | `System`, `Light` or `Dark`. A forced theme hides the setting. |
 | `DocumentTitle` | `GraphQL IDE` | The browser tab title. |
+| `GitHubRepo` | null | The repository to report a failed start to, as `owner/name` or a url for GitHub Enterprise. See *Reporting a failed start*. |
 | `BasePathOverride` | null | Overrides the base path baked into the page, and the one the bare mount redirects to. See *Behind a proxy*. |
 | `MapUnknownPathsToIde` | false | Serves the IDE for unknown extensionless paths under the mount instead of answering 404. |
 | `WriteContentSecurityPolicy` | false | Sends the policy the IDE needs on the page. See *Content Security Policy*. |
@@ -122,6 +123,28 @@ integrity error rather than anything more helpful.
 Assets are written with `Content-Encoding: br` already set, and ASP.NET Core's response compression
 middleware skips any response that already carries one. Enabling `UseResponseCompression()` globally
 is therefore safe, and a test covers it.
+
+
+## Reporting a failed start
+
+When the IDE cannot start, its loading screen says why. `GitHubRepo` adds a link there that opens a
+new issue on a repository of yours, filled in with the error, its stack trace, the build and the
+browser:
+
+```cs
+app.MapBlazorQL(_ => _.GitHubRepo = "owner/orders");
+```
+
+The value is `owner/name`, or a url with its scheme, such as `https://github.example.com/owner/orders`.
+Anything else throws when the app maps the IDE, rather than leaving a broken link to be found when a
+start fails.
+
+There is no link when the browser has WebAssembly turned off, as Lockdown Mode does on an iPhone. The
+loading screen says so, and nothing in the app can put it right.
+
+Off by default, because the stack trace names the address the page was served from. For an app on a
+private network, name a private repository. Nothing is filed until the reader submits the issue, but
+following the link sends its text to GitHub.
 
 
 ## Security
