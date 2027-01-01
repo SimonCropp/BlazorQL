@@ -100,7 +100,7 @@ middleware, or written into a static `web.config`, `_headers` file or CDN rule.
 
 An app whose site-wide policy names a nonce and no host source — `script-src 'nonce-…'
 'strict-dynamic'` — can hand that nonce to the mount, which stamps it onto every script element in
-the page:
+the page, and every link that preloads a script:
 
 ```csharp
 app.MapBlazorQL("/blazorql", _ => _.Nonce = context => (string?) context.Items["CspNonce"]);
@@ -132,3 +132,7 @@ one per request, run under this policy at all:
 ```
 
 See [Getting started](getting-started.md) for the full set of tags and the order they go in.
+
+The import map the `blazorwasm` template puts in its page is an inline script, and `'self'` does not
+cover it. The page here has none, so its links to [preload the runtime's
+scripts](getting-started.md#preload-the-runtimes-scripts) are written without one.

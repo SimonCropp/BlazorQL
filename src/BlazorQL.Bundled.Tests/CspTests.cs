@@ -69,6 +69,37 @@ public class NoncedCspBundledIdeTests :
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
 }
+/// <summary>
+/// A policy that names a nonce and no host source, as docs/csp.md describes it. The browser takes
+/// nothing the nonce is missing from, a preload link included, and says so in the console.
+/// </summary>
+[Category("Browser")]
+public class NonceOnlyCspBundledIdeTests :
+    BundledFixture
+{
+    protected override string ContentSecurityPolicy =>
+        "default-src 'self'; " +
+        "script-src 'nonce-{nonce}' 'strict-dynamic' 'wasm-unsafe-eval'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data:; " +
+        "font-src 'self' data:; " +
+        "connect-src 'self'; " +
+        "worker-src 'self' blob:";
+
+    protected override void Configure(BlazorQLIdeOptions options)
+    {
+        options.Endpoint = "/graphql";
+        options.Nonce = context => context.Items[NonceKey] as string;
+    }
+
+    [Test]
+    public async Task BootsUnderAPolicyThatNamesOnlyANonce()
+    {
+        await OpenIdeAsync();
+
+        await Assert.That(ConsoleErrors()).IsEmpty();
+    }
+}
 /// <summary>What the nonce option puts in the page, without a browser.</summary>
 public class NonceTests :
     BundledFixture
@@ -83,7 +114,7 @@ public class NonceTests :
         options.DefaultQuery = "{ id } <blazorql-nonce>";
     }
 
-    static readonly Regex scriptTag = new("<script[^>]*>", RegexOptions.Compiled);
+    static readonly Regex scriptTag = new("<script[^>]*>|<link[^>]* as=\"script\"[^>]*>", RegexOptions.Compiled);
 
     async Task<(string Html, string Header)> GetIndex()
     {
@@ -96,8 +127,8 @@ public class NonceTests :
     }
 
     /// <summary>
-    /// Every script element, none of which is inline: a policy naming a nonce and no host source
-    /// has to carry it on the src-based scripts too.
+    /// Every script element, none of which is inline, and every link that preloads a script: a policy
+    /// naming a nonce and no host source has to carry it on those too.
     /// </summary>
     [Test]
     public async Task EveryScriptCarriesTheNonceFromTheHeader()
@@ -107,7 +138,8 @@ public class NonceTests :
         var tags = scriptTag.Matches(html);
 
         await Assert.That(nonce).IsNotEmpty();
-        await Assert.That(tags).IsNotEmpty();
+        await Assert.That(tags.Count(_ => _.Value.StartsWith("<script", StringComparison.Ordinal))).IsGreaterThan(0);
+        await Assert.That(tags.Count(_ => _.Value.StartsWith("<link", StringComparison.Ordinal))).IsEqualTo(4);
         await Assert.That(tags.Select(_ => _.Value).Where(_ => !_.Contains($"nonce=\"{nonce}\""))).IsEmpty();
     }
 
