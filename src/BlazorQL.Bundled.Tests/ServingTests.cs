@@ -174,7 +174,7 @@ public class ServingTests :
         await Assert.That(script).DoesNotContain("<script>");
     }
 
-    static readonly Regex preloadLink = new("<link href=\"([^\"]+)\" rel=\"preload\" as=\"script\"", RegexOptions.Compiled);
+    static readonly Regex preloadLink = new("<link href=\"([^\"]+)\" rel=\"modulepreload\" as=\"script\"", RegexOptions.Compiled);
     static readonly Regex fingerprint = new(@"\.[a-z0-9]{10}(?=(\.lib\.module)?\.js$)", RegexOptions.Compiled);
 
     /// <summary>
