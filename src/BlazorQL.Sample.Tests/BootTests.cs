@@ -1,4 +1,6 @@
-﻿/// <summary>
+﻿using System.Collections.Concurrent;
+
+/// <summary>
 /// The foundation smoke: the published sample boots with the BlazorMonaco editor stack — Monaco
 /// mounted, graphql/json languages present, and, decisively, a console free of errors, which is
 /// where asset and MIME failures land while the page otherwise looks fine.
@@ -112,6 +114,55 @@ public class SubpathBootTests :
                     .filter(_ => ['graphql', 'json'].includes(_))
             """);
         await Assert.That(languages).IsEquivalentTo(["graphql", "json"]);
+
+        await Assert.That(ConsoleErrors()).IsEmpty();
+    }
+
+    /// <summary>
+    /// What the preload links are for: the scripts the runtime starts with are fetched while Monaco
+    /// still is, rather than one after another once it is in. Each is asked for once, which takes a
+    /// link that says the same of the file as the import that follows does.
+    /// </summary>
+    [Test]
+    public async Task FetchesTheRuntimeWhileMonacoLoads()
+    {
+        string[] scripts = ["/dotnet.js", "/dotnet.runtime.", "/dotnet.native.", "/BlazorBoot."];
+        var page = await NewPageAsync();
+        var asked = new ConcurrentQueue<string>();
+        page.Request += (_, request) =>
+        {
+            if (request.Url.EndsWith(".js", StringComparison.Ordinal))
+            {
+                asked.Enqueue(request.Url);
+            }
+        };
+        var monaco = new TaskCompletionSource();
+        await page.RouteAsync(
+            "**/vs/editor/editor.main.js",
+            async route =>
+            {
+                await monaco.Task;
+                await route.ContinueAsync();
+            });
+
+        await page.GotoAsync($"{BaseUrl}/explorer", waitUntil: WaitUntilState.Commit);
+        await page.WaitForFunctionAsync(
+            """
+            scripts => {
+                const fetched = performance.getEntriesByType('resource').map(_ => _.name);
+                return scripts.every(script => fetched.some(_ => _.includes(script)));
+            }
+            """,
+            scripts,
+            timeout: 30_000);
+
+        monaco.SetResult();
+        await page.WaitForIdeReadyAsync();
+
+        foreach (var script in scripts)
+        {
+            await Assert.That(asked.Count(_ => _.Contains(script, StringComparison.Ordinal))).IsEqualTo(1).Because(script);
+        }
 
         await Assert.That(ConsoleErrors()).IsEmpty();
     }

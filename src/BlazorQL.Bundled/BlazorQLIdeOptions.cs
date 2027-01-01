@@ -76,7 +76,8 @@ public sealed class BlazorQLIdeOptions
     public bool MapUnknownPathsToIde { get; set; }
 
     /// <summary>
-    /// The CSP nonce for a request, stamped onto every script element in the page. Only needed to
+    /// The CSP nonce for a request, stamped onto every script element in the page, and every link
+    /// that preloads one. Only needed to
     /// serve the IDE under an app-wide policy that names a nonce and no host source: the page has
     /// no inline script, so <c>script-src 'self'</c> already runs it and null, the default, renders
     /// no nonce attributes at all.

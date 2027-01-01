@@ -56,7 +56,7 @@ Everything is configured through `MapBlazorQL`:
 | `MapUnknownPathsToIde` | false | Serves the IDE for unknown extensionless paths under the mount instead of answering 404. |
 | `WriteContentSecurityPolicy` | false | Sends the policy the IDE needs on the page. See *Content Security Policy*. |
 | `ConfigureContentSecurityPolicy` | null | Adds to or replaces those directives. |
-| `Nonce` | null | `Func<HttpContext, string?>` supplying a CSP nonce to stamp on every script element, for an app already running a nonce-based policy. The IDE does not need one. See *Content Security Policy*. |
+| `Nonce` | null | `Func<HttpContext, string?>` supplying a CSP nonce to stamp on every script element and preload link, for an app already running a nonce-based policy. The IDE does not need one. See *Content Security Policy*. |
 
 A root-relative endpoint is relative to the app, the way its routes are, so `/graphql` follows the
 app wherever it is hosted: under `UsePathBase("/app")` or an IIS virtual directory it is

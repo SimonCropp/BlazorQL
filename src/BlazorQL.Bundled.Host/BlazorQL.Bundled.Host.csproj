@@ -18,6 +18,17 @@
     <EnableDefaultCompressionFormats>false</EnableDefaultCompressionFormats>
     <PublishCompressionFormats>brotli</PublishCompressionFormats>
     <!--
+      The build writes a preload link into index.html for each script the runtime starts with:
+      dotnet.js, which the SDK marks, and the three BlazorBoot marks. Without the links each is asked
+      for only once the one before it has run, and the first only once Monaco is in.
+
+      The page has no placeholder for the import map the SDK writes beside them, since that would be an
+      inline script (see docs/csp.md). Nothing else leads blazor.webassembly.js to a dotnet.js with a
+      hash in its name, so that one keeps its plain name.
+    -->
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <WasmFingerprintDotnetJs>false</WasmFingerprintDotnetJs>
+    <!--
       Trimming feature switches, ~120 KB of brotli between them. Nothing in the IDE emits or
       listens to metrics, EventSource or HTTP activity.
     -->

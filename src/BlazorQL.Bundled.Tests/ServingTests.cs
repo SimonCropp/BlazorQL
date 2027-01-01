@@ -174,6 +174,40 @@ public class ServingTests :
         await Assert.That(script).DoesNotContain("<script>");
     }
 
+    static readonly Regex preloadLink = new("<link href=\"([^\"]+)\" rel=\"preload\" as=\"script\"", RegexOptions.Compiled);
+    static readonly Regex fingerprint = new(@"\.[a-z0-9]{10}(?=(\.lib\.module)?\.js$)", RegexOptions.Compiled);
+
+    /// <summary>
+    /// The build writes a link for each script the runtime starts with. A page without them starts all
+    /// the same, only later, so nothing else here would notice one going missing. Nor is there an
+    /// import map, which the build would write as an inline script.
+    /// </summary>
+    [Test]
+    public async Task TheIndexPreloadsTheScriptsTheRuntimeStartsWith()
+    {
+        using var client = Client();
+
+        using var response = await Get(client, "/", brotli: false);
+        var html = await response.Content.ReadAsStringAsync();
+        var links = preloadLink.Matches(html).Select(_ => _.Groups[1].Value).ToList();
+
+        await Assert.That(links.Select(_ => fingerprint.Replace(_, ""))).IsEquivalentTo(
+        [
+            "_framework/dotnet.js",
+            "_framework/dotnet.native.js",
+            "_framework/dotnet.runtime.js",
+            "_content/BlazorBoot/BlazorBoot.lib.module.js"
+        ]);
+        await Assert.That(html).DoesNotContain("importmap");
+
+        foreach (var link in links)
+        {
+            using var script = await Get(client, "/" + link, brotli: true);
+            await Assert.That(script.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(link);
+            await Assert.That(script.Content.Headers.ContentType!.MediaType).IsEqualTo("text/javascript");
+        }
+    }
+
     [Test]
     public async Task HeadReturnsHeadersAndNoBody()
     {

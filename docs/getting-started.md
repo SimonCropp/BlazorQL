@@ -62,6 +62,28 @@ Without the attribute there is no link. Nothing is sent to GitHub until the read
 If the app sends a `Content-Security-Policy` header, it needs widening before any of this runs — a `'self'` policy blocks the .NET runtime, Monaco's icon font and its language workers. See [Content Security Policy](csp.md).
 
 
+### Preload the runtime's scripts
+
+Starting the app takes four more scripts, each asked for only once the one before it has run, and the first only once Monaco is in. The build can write a link for each into the page, so that the browser fetches them while it loads Monaco. It needs a placeholder in the head:
+
+```html
+<link rel="preload" id="webassembly" />
+```
+
+And two properties in the project:
+
+```xml
+<PropertyGroup>
+  <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  <WasmFingerprintDotnetJs>false</WasmFingerprintDotnetJs>
+</PropertyGroup>
+```
+
+The second keeps `dotnet.js` under that name. The build would otherwise put a hash in it, which the app finds through an import map, and an import map is an inline script: the page would need more than `script-src 'self'`. A page with the `blazorwasm` template's import map leaves the second property out.
+
+This is for an app published on its own. Leave both properties out of one that an ASP.NET Core project hosts, and have that project [send the links in a header](https://github.com/SimonCropp/BlazorBoot#preloading-with-a-link-header): as of the .NET 11.0.101 SDK, publishing the host leaves the placeholder as it is, and the app does not start.
+
+
 ## Render the IDE
 
 Pick a fetcher and hand it to the component. Against an HTTP endpoint:

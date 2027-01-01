@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Routing.Patterns;
 /// Serves one mount of the IDE. Everything except index.html is written straight out of the
 /// assembly as brotli; index.html is rendered per base path and cached.
 /// </summary>
-sealed class IdeEndpoint(BlazorQLIdeOptions options, string prefix, string application)
+sealed partial class IdeEndpoint(BlazorQLIdeOptions options, string prefix, string application)
 {
     /// <summary>
     /// Rendered pages, keyed by resolved base href. PathBase can legitimately vary per request
@@ -121,13 +121,21 @@ sealed class IdeEndpoint(BlazorQLIdeOptions options, string prefix, string appli
     internal int CachedPages => pages.Count;
 
     /// <summary>
-    /// The slot a nonce-carrying render leaves after every <c>&lt;script</c>, which
+    /// The slot a nonce-carrying render leaves in every tag <see cref="LoadsScript"/> matches, which
     /// <see cref="RenderedIndex.Resolve"/> fills with the request's nonce attribute. Chosen so that
     /// nothing a consumer can put in the page reaches the output as this text: every value
     /// substituted into index.html goes through either the html encoder or the json encoder, and
     /// both escape the angle brackets.
     /// </summary>
     const string noncePlaceholder = "<blazorql-nonce>";
+
+    /// <summary>
+    /// The start of every tag a policy's <c>script-src</c> decides on: the script elements, and the
+    /// links the build writes to preload the scripts the runtime starts with. The closing tags start
+    /// <c>&lt;/</c>, so they are not matched.
+    /// </summary>
+    [GeneratedRegex("""<script|<link(?=[^>]*\sas="script")""")]
+    private static partial Regex LoadsScript();
 
     public async Task Handle(HttpContext context)
     {
@@ -345,9 +353,9 @@ sealed class IdeEndpoint(BlazorQLIdeOptions options, string prefix, string appli
         }
 
         // Every script element, though none of them is inline. A policy that names a nonce and no
-        // host source has to carry it on the src-based scripts too, and an ignored nonce on those
-        // costs nothing. The closing tags start "</", so they are not matched.
-        html = html.Replace("<script", $"<script{noncePlaceholder}", StringComparison.Ordinal);
+        // host source has to carry it on the src-based scripts too, and on the links that preload
+        // more of them, and an ignored nonce on those costs nothing.
+        html = LoadsScript().Replace(html, $"$0{noncePlaceholder}");
 
         return new(html, carriesNonce: true);
     }

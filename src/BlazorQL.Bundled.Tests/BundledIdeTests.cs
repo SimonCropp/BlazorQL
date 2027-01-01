@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 /// <summary>
 /// The whole product claim, end to end: one PackageReference and one MapBlazorQL call put a working
 /// IDE in front of a real GraphQL endpoint, with nothing deployed alongside the assembly.
@@ -23,6 +25,55 @@ public class BundledIdeTests :
             "() => monaco.languages.getLanguages().map(_ => _.id)");
 
         await Assert.That(languages).Contains("graphql").And.Contains("json");
+        await Assert.That(ConsoleErrors()).IsEmpty();
+    }
+
+    /// <summary>
+    /// What the preload links are for: the scripts the runtime starts with are fetched while Monaco
+    /// still is, rather than one after another once it is in. Each is asked for once, which takes a
+    /// link that says the same of the file as the import that follows does.
+    /// </summary>
+    [Test]
+    public async Task FetchesTheRuntimeWhileMonacoLoads()
+    {
+        string[] scripts = ["/dotnet.js", "/dotnet.runtime.", "/dotnet.native.", "/BlazorBoot."];
+        var page = await NewPageAsync();
+        var asked = new ConcurrentQueue<string>();
+        page.Request += (_, request) =>
+        {
+            if (request.Url.EndsWith(".js", StringComparison.Ordinal))
+            {
+                asked.Enqueue(request.Url);
+            }
+        };
+        var monaco = new TaskCompletionSource();
+        await page.RouteAsync(
+            "**/vs/editor/editor.main.js",
+            async route =>
+            {
+                await monaco.Task;
+                await route.ContinueAsync();
+            });
+
+        await page.GotoAsync(IdeUrl + "/", waitUntil: WaitUntilState.Commit);
+        await page.WaitForFunctionAsync(
+            """
+            scripts => {
+                const fetched = performance.getEntriesByType('resource').map(_ => _.name);
+                return scripts.every(script => fetched.some(_ => _.includes(script)));
+            }
+            """,
+            scripts,
+            timeout: 30_000);
+
+        monaco.SetResult();
+        await page.WaitForSelectorAsync("[data-testid='blazorql'][data-ready]", timeout: 90_000);
+
+        foreach (var script in scripts)
+        {
+            await Assert.That(asked.Count(_ => _.Contains(script, StringComparison.Ordinal))).IsEqualTo(1).Because(script);
+        }
+
         await Assert.That(ConsoleErrors()).IsEmpty();
     }
 
