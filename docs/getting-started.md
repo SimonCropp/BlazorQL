@@ -79,7 +79,7 @@ And two properties in the project:
 </PropertyGroup>
 ```
 
-The second keeps `dotnet.js` under that name. The build would otherwise put a hash in it, which the app finds through an import map, and an import map is an inline script: the page would need more than `script-src 'self'`. A page with the `blazorwasm` template's import map leaves the second property out.
+The second keeps `dotnet.js` under that name. The build would otherwise put a hash in it, which the app finds through an import map, and an import map is an inline script: the page would need more than `script-src 'self'`. A page with the `blazorwasm` template's import map leaves the second property out, and has the placeholder below the map: Firefox does not use the links of one above it.
 
 This is for an app published on its own. Leave both properties out of one that an ASP.NET Core project hosts, and have that project [send the links in a header](https://github.com/SimonCropp/BlazorBoot#preloading-with-a-link-header): as of the .NET 11.0.101 SDK, publishing the host leaves the placeholder as it is, and the app does not start.
 
